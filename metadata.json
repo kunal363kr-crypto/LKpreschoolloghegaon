@@ -1,0 +1,6 @@
+{
+  "name": "London Kids Preschool, Lohegaon",
+  "description": "Official preschool website and school management portal for London Kids Preschool, Lohegaon, Pune — featuring Playgroup, Nursery, Junior KG, Senior KG, online admissions, events, notices, holiday calendar, gallery, and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

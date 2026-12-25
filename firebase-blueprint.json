@@ -1,0 +1,327 @@
+{
+  "entities": {
+    "SchoolProfile": {
+      "title": "SchoolProfile",
+      "description": "Public profile and contact details for London Kids Preschool, Lohegaon.",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string", "maxLength": 140 },
+        "tagline": { "type": "string", "maxLength": 220 },
+        "address": { "type": "string", "maxLength": 360 },
+        "contactNumber": { "type": "string", "maxLength": 40 },
+        "admissionNumber": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "centreHead": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 140 },
+        "experienceYears": { "type": "string", "maxLength": 40 },
+        "timings": { "type": "string", "maxLength": 100 },
+        "timingsConfirmed": { "type": "boolean" },
+        "mapsUrl": { "type": "string", "maxLength": 500 },
+        "mapsEmbedUrl": { "type": "string", "maxLength": 700 },
+        "logoUrl": { "type": "string", "maxLength": 700 },
+        "aboutSummary": { "type": "string", "maxLength": 2000 },
+        "vision": { "type": "string", "maxLength": 1200 },
+        "mission": { "type": "string", "maxLength": 1200 },
+        "methodology": { "type": "string", "maxLength": 2000 },
+        "centreHeadMessage": { "type": "string", "maxLength": 2500 },
+        "admissionsOpenBadge": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolName", "address", "contactNumber", "centreHead", "email"]
+    },
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Global site settings including SEO meta and notification preferences.",
+      "type": "object",
+      "properties": {
+        "siteTitle": { "type": "string", "maxLength": 120 },
+        "metaDescription": { "type": "string", "maxLength": 300 },
+        "footerNote": { "type": "string", "maxLength": 300 },
+        "showTestimonials": { "type": "boolean" },
+        "showGallery": { "type": "boolean" },
+        "showHolidays": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteTitle"]
+    },
+    "HeroBanner": {
+      "title": "HeroBanner",
+      "description": "Admin-controlled homepage hero banner configuration.",
+      "type": "object",
+      "properties": {
+        "heading": { "type": "string", "maxLength": 180 },
+        "subtitle": { "type": "string", "maxLength": 420 },
+        "ctaText": { "type": "string", "maxLength": 60 },
+        "ctaLink": { "type": "string", "maxLength": 200 },
+        "desktopImageUrl": { "type": "string", "maxLength": 700 },
+        "mobileImageUrl": { "type": "string", "maxLength": 700 },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["heading", "subtitle", "ctaText", "ctaLink", "enabled"]
+    },
+    "ClassProgram": {
+      "title": "ClassProgram",
+      "description": "Preschool class or program offered by the school.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "slug": { "type": "string", "maxLength": 80 },
+        "ageGroup": { "type": "string", "maxLength": 80 },
+        "ageConfirmed": { "type": "boolean" },
+        "timings": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "activities": { "type": "array" },
+        "admissionsOpen": { "type": "boolean" },
+        "accent": { "type": "string", "enum": ["yellow", "sky", "pink", "purple"] },
+        "sortOrder": { "type": "number" },
+        "isVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "ageGroup", "description", "admissionsOpen", "isVisible"]
+    },
+    "Facility": {
+      "title": "Facility",
+      "description": "School facility or safety feature.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 700 },
+        "category": { "type": "string", "maxLength": 60 },
+        "accent": { "type": "string", "enum": ["yellow", "sky", "pink", "purple"] },
+        "sortOrder": { "type": "number" },
+        "isVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "isVisible"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Staff or teacher profile.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "maxLength": 120 },
+        "qualification": { "type": "string", "maxLength": 180 },
+        "experience": { "type": "string", "maxLength": 80 },
+        "bio": { "type": "string", "maxLength": 800 },
+        "photoUrl": { "type": "string", "maxLength": 700 },
+        "sortOrder": { "type": "number" },
+        "isVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "role", "isVisible"]
+    },
+    "GalleryCategory": {
+      "title": "GalleryCategory",
+      "description": "Album or category for gallery items.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 300 },
+        "sortOrder": { "type": "number" }
+      },
+      "required": ["name"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Photo or video published in the school gallery.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "mediaType": { "type": "string", "enum": ["photo", "video"] },
+        "category": { "type": "string", "maxLength": 80 },
+        "url": { "type": "string", "maxLength": 700 },
+        "caption": { "type": "string", "maxLength": 500 },
+        "eventDate": { "type": "string", "maxLength": 20 },
+        "consentConfirmed": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "mediaType", "category", "url", "consentConfirmed", "published"]
+    },
+    "AdmissionSettings": {
+      "title": "AdmissionSettings",
+      "description": "Configurable admissions status, procedure, documents, and brochure URL.",
+      "type": "object",
+      "properties": {
+        "isOpen": { "type": "boolean" },
+        "academicYear": { "type": "string", "maxLength": 40 },
+        "statusNote": { "type": "string", "maxLength": 300 },
+        "brochureUrl": { "type": "string", "maxLength": 700 },
+        "brochureLabel": { "type": "string", "maxLength": 120 },
+        "procedureSteps": { "type": "array" },
+        "requiredDocuments": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["isOpen", "academicYear"]
+    },
+    "AdmissionDocument": {
+      "title": "AdmissionDocument",
+      "description": "Downloadable admission document or form.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "fileUrl": { "type": "string", "maxLength": 700 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "fileUrl"]
+    },
+    "AdmissionEnquiry": {
+      "title": "AdmissionEnquiry",
+      "description": "Private admission enquiry submitted by a parent/guardian.",
+      "type": "object",
+      "properties": {
+        "enquiryId": { "type": "string", "maxLength": 40, "pattern": "^LKP-[0-9]{4}-[A-Z0-9]{6}$" },
+        "parentName": { "type": "string", "maxLength": 120 },
+        "childName": { "type": "string", "maxLength": 120 },
+        "childDob": { "type": "string", "maxLength": 20 },
+        "classApplying": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 25 },
+        "whatsapp": { "type": "string", "maxLength": 25 },
+        "email": { "type": "string", "maxLength": 140 },
+        "residentialArea": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["New", "Contacted", "Follow-up", "Admitted", "Rejected"] },
+        "internalNotes": { "type": "string", "maxLength": 2000 },
+        "submissionFingerprint": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enquiryId", "parentName", "childName", "childDob", "classApplying", "phone", "whatsapp", "email", "residentialArea", "status"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Private contact enquiry submitted via Contact Us form.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 25 },
+        "email": { "type": "string", "maxLength": 140 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["New", "Replied", "Archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "email", "subject", "message", "status"]
+    },
+    "SchoolEvent": {
+      "title": "SchoolEvent",
+      "description": "School event shown on public Events page and optionally homepage.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "eventDate": { "type": "string", "maxLength": 20 },
+        "eventTime": { "type": "string", "maxLength": 60 },
+        "venue": { "type": "string", "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 2500 },
+        "bannerUrl": { "type": "string", "maxLength": 700 },
+        "status": { "type": "string", "enum": ["upcoming", "completed"] },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "publishAt": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "eventDate", "venue", "description", "status", "featured", "published"]
+    },
+    "SchoolNotice": {
+      "title": "SchoolNotice",
+      "description": "School notice or circular with optional PDF/image attachment and expiry date.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "enum": ["General Announcement", "Holiday Notice", "Examination Notice", "Admission Notice", "Important Announcement", "Parent Information"] },
+        "description": { "type": "string", "maxLength": 3000 },
+        "publishDate": { "type": "string", "maxLength": 20 },
+        "expiryDate": { "type": "string", "maxLength": 20 },
+        "attachmentUrl": { "type": "string", "maxLength": 700 },
+        "attachmentName": { "type": "string", "maxLength": 160 },
+        "imageUrl": { "type": "string", "maxLength": 700 },
+        "isImportant": { "type": "boolean" },
+        "isPinned": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "description", "publishDate", "isImportant", "isPinned", "published", "archived"]
+    },
+    "Holiday": {
+      "title": "Holiday",
+      "description": "School holiday or festival date displayed on the monthly calendar.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "date": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "type": { "type": "string", "enum": ["Holiday", "Festival", "Special Activity"] },
+        "description": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "date", "type"]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Parent testimonial managed by admin (empty until provided).",
+      "type": "object",
+      "properties": {
+        "parentName": { "type": "string", "maxLength": 120 },
+        "childClass": { "type": "string", "maxLength": 80 },
+        "quote": { "type": "string", "maxLength": 1000 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["parentName", "quote", "published"]
+    },
+    "SocialLink": {
+      "title": "SocialLink",
+      "description": "Official school social media link.",
+      "type": "object",
+      "properties": {
+        "platform": { "type": "string", "enum": ["YouTube", "Instagram", "Facebook", "WhatsApp", "Website"] },
+        "label": { "type": "string", "maxLength": 80 },
+        "url": { "type": "string", "maxLength": 500 },
+        "isVisible": { "type": "boolean" },
+        "sortOrder": { "type": "number" }
+      },
+      "required": ["platform", "label", "url", "isVisible"]
+    },
+    "AdminProfile": {
+      "title": "AdminProfile",
+      "description": "Authorized admin record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 140 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "role"]
+    }
+  },
+  "firestore": {
+    "/school_profile/{docId}": { "schema": { "$ref": "#/entities/SchoolProfile" }, "description": "Singleton school profile document (docId: main)." },
+    "/school_settings/{docId}": { "schema": { "$ref": "#/entities/SchoolSettings" }, "description": "Singleton website settings document (docId: main)." },
+    "/hero_banners/{bannerId}": { "schema": { "$ref": "#/entities/HeroBanner" }, "description": "Hero banner configuration (docId: main or additional)." },
+    "/classes/{classId}": { "schema": { "$ref": "#/entities/ClassProgram" }, "description": "Preschool classes and programs." },
+    "/facilities/{facilityId}": { "schema": { "$ref": "#/entities/Facility" }, "description": "Campus facilities." },
+    "/teachers/{teacherId}": { "schema": { "$ref": "#/entities/Teacher" }, "description": "Faculty profiles." },
+    "/gallery_categories/{categoryId}": { "schema": { "$ref": "#/entities/GalleryCategory" }, "description": "Gallery albums and categories." },
+    "/gallery/{itemId}": { "schema": { "$ref": "#/entities/GalleryItem" }, "description": "Published photos and videos." },
+    "/admission_settings/{docId}": { "schema": { "$ref": "#/entities/AdmissionSettings" }, "description": "Singleton admission settings (docId: main)." },
+    "/admission_documents/{docId}": { "schema": { "$ref": "#/entities/AdmissionDocument" }, "description": "Downloadable admission documents." },
+    "/admission_enquiries/{docId}": { "schema": { "$ref": "#/entities/AdmissionEnquiry" }, "description": "Private admission enquiries submitted by parents." },
+    "/contact_messages/{docId}": { "schema": { "$ref": "#/entities/ContactMessage" }, "description": "Private contact enquiries submitted by visitors." },
+    "/events/{eventId}": { "schema": { "$ref": "#/entities/SchoolEvent" }, "description": "School events and celebrations." },
+    "/notices/{noticeId}": { "schema": { "$ref": "#/entities/SchoolNotice" }, "description": "School notices, circulars, and PDF attachments." },
+    "/holidays/{holidayId}": { "schema": { "$ref": "#/entities/Holiday" }, "description": "Holiday and festival calendar entries." },
+    "/testimonials/{testimonialId}": { "schema": { "$ref": "#/entities/Testimonial" }, "description": "Parent testimonials." },
+    "/social_links/{linkId}": { "schema": { "$ref": "#/entities/SocialLink" }, "description": "Social media links." },
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminProfile" }, "description": "Admin role allowlist keyed by Auth UID." }
+  }
+}

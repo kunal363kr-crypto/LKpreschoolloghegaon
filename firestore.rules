@@ -1,0 +1,532 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Hardened Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'kunal363kr@gmail.com' ||
+        request.auth.token.email == 'vikasmogadpalli@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function optStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function reqStr(data, key, minLen, maxLen) {
+      return (key in data) && data[key] is string && data[key].size() >= minLen && data[key].size() <= maxLen;
+    }
+
+    function optBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function optNum(data, key) {
+      return !(key in data) || (data[key] is number);
+    }
+
+    function optBoundedStrList(data, key, maxItems) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxItems &&
+        (data[key].size() == 0 || data[key][0] is string)
+      );
+    }
+
+    // ---- Entity Validation Blueprints ----
+    function isValidAdmissionEnquiryCreate(d) {
+      return d.keys().hasAll([
+        'enquiryId', 'parentName', 'childName', 'childDob',
+        'classApplying', 'phone', 'whatsapp', 'email',
+        'residentialArea', 'status', 'createdAt'
+      ]) &&
+      d.keys().hasOnly([
+        'enquiryId', 'parentName', 'childName', 'childDob',
+        'classApplying', 'phone', 'whatsapp', 'email',
+        'residentialArea', 'message', 'status', 'submissionFingerprint',
+        'createdAt', 'updatedAt'
+      ]) &&
+      reqStr(d, 'enquiryId', 10, 40) &&
+      d.enquiryId.matches('^LKP-[0-9]{4}-[A-Z0-9]{6}$') &&
+      reqStr(d, 'parentName', 2, 120) &&
+      reqStr(d, 'childName', 2, 120) &&
+      reqStr(d, 'childDob', 8, 20) &&
+      reqStr(d, 'classApplying', 2, 80) &&
+      reqStr(d, 'phone', 7, 25) &&
+      reqStr(d, 'whatsapp', 7, 25) &&
+      reqStr(d, 'email', 5, 140) &&
+      reqStr(d, 'residentialArea', 2, 160) &&
+      optStr(d, 'message', 1200) &&
+      optStr(d, 'submissionFingerprint', 160) &&
+      d.status == 'New' &&
+      optStr(d, 'createdAt', 40) &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidAdmissionEnquiryUpdate(d) {
+      return d.keys().hasAll([
+        'enquiryId', 'parentName', 'childName', 'childDob',
+        'classApplying', 'phone', 'whatsapp', 'email',
+        'residentialArea', 'status'
+      ]) &&
+      d.keys().hasOnly([
+        'enquiryId', 'parentName', 'childName', 'childDob',
+        'classApplying', 'phone', 'whatsapp', 'email',
+        'residentialArea', 'message', 'status', 'internalNotes',
+        'submissionFingerprint', 'createdAt', 'updatedAt'
+      ]) &&
+      reqStr(d, 'enquiryId', 10, 40) &&
+      reqStr(d, 'parentName', 2, 120) &&
+      reqStr(d, 'childName', 2, 120) &&
+      reqStr(d, 'childDob', 8, 20) &&
+      reqStr(d, 'classApplying', 2, 80) &&
+      reqStr(d, 'phone', 7, 25) &&
+      reqStr(d, 'whatsapp', 7, 25) &&
+      reqStr(d, 'email', 5, 140) &&
+      reqStr(d, 'residentialArea', 2, 160) &&
+      optStr(d, 'message', 1200) &&
+      optStr(d, 'internalNotes', 2000) &&
+      optStr(d, 'submissionFingerprint', 160) &&
+      d.status in ['New', 'Contacted', 'Follow-up', 'Admitted', 'Rejected'] &&
+      optStr(d, 'createdAt', 40) &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidContactMessageCreate(d) {
+      return d.keys().hasAll(['name', 'phone', 'email', 'subject', 'message', 'status', 'createdAt']) &&
+      d.keys().hasOnly(['name', 'phone', 'email', 'subject', 'message', 'status', 'createdAt']) &&
+      reqStr(d, 'name', 2, 120) &&
+      reqStr(d, 'phone', 7, 25) &&
+      reqStr(d, 'email', 5, 140) &&
+      reqStr(d, 'subject', 2, 160) &&
+      reqStr(d, 'message', 5, 1500) &&
+      d.status == 'New' &&
+      optStr(d, 'createdAt', 40);
+    }
+
+    function isValidContactMessageUpdate(d) {
+      return d.keys().hasAll(['name', 'phone', 'email', 'subject', 'message', 'status']) &&
+      d.keys().hasOnly(['name', 'phone', 'email', 'subject', 'message', 'status', 'createdAt']) &&
+      reqStr(d, 'name', 2, 120) &&
+      reqStr(d, 'phone', 7, 25) &&
+      reqStr(d, 'email', 5, 140) &&
+      reqStr(d, 'subject', 2, 160) &&
+      reqStr(d, 'message', 5, 1500) &&
+      d.status in ['New', 'Replied', 'Archived'];
+    }
+
+    function isValidSchoolProfile(d) {
+      return d.keys().hasAll(['schoolName', 'address', 'contactNumber', 'centreHead', 'email']) &&
+      d.keys().hasOnly([
+        'schoolName', 'tagline', 'address', 'contactNumber', 'admissionNumber',
+        'whatsappNumber', 'centreHead', 'email', 'experienceYears', 'timings',
+        'timingsConfirmed', 'mapsUrl', 'mapsEmbedUrl', 'logoUrl', 'aboutSummary',
+        'vision', 'mission', 'methodology', 'centreHeadMessage',
+        'admissionsOpenBadge', 'updatedAt'
+      ]) &&
+      reqStr(d, 'schoolName', 2, 140) &&
+      optStr(d, 'tagline', 220) &&
+      reqStr(d, 'address', 5, 360) &&
+      reqStr(d, 'contactNumber', 5, 40) &&
+      optStr(d, 'admissionNumber', 40) &&
+      optStr(d, 'whatsappNumber', 40) &&
+      reqStr(d, 'centreHead', 2, 100) &&
+      reqStr(d, 'email', 5, 140) &&
+      optStr(d, 'experienceYears', 40) &&
+      optStr(d, 'timings', 100) &&
+      optBool(d, 'timingsConfirmed') &&
+      optStr(d, 'mapsUrl', 500) &&
+      optStr(d, 'mapsEmbedUrl', 700) &&
+      optStr(d, 'logoUrl', 700) &&
+      optStr(d, 'aboutSummary', 2000) &&
+      optStr(d, 'vision', 1200) &&
+      optStr(d, 'mission', 1200) &&
+      optStr(d, 'methodology', 2000) &&
+      optStr(d, 'centreHeadMessage', 2500) &&
+      optStr(d, 'admissionsOpenBadge', 120) &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidSchoolSettings(d) {
+      return d.keys().hasAll(['siteTitle']) &&
+      d.keys().hasOnly([
+        'siteTitle', 'metaDescription', 'footerNote',
+        'showTestimonials', 'showGallery', 'showHolidays',
+        'showPrincipal', 'heroBannerEnabled', 'updatedAt'
+      ]) &&
+      reqStr(d, 'siteTitle', 2, 120) &&
+      optStr(d, 'metaDescription', 300) &&
+      optStr(d, 'footerNote', 300) &&
+      optBool(d, 'showTestimonials') &&
+      optBool(d, 'showGallery') &&
+      optBool(d, 'showHolidays') &&
+      optBool(d, 'showPrincipal') &&
+      optBool(d, 'heroBannerEnabled') &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidHeroBanner(d) {
+      return d.keys().hasAll(['heading', 'subtitle', 'ctaText', 'ctaLink', 'enabled']) &&
+      d.keys().hasOnly([
+        'heading', 'subtitle', 'ctaText', 'ctaLink',
+        'desktopImageUrl', 'mobileImageUrl', 'enabled', 'updatedAt'
+      ]) &&
+      reqStr(d, 'heading', 2, 180) &&
+      reqStr(d, 'subtitle', 2, 420) &&
+      reqStr(d, 'ctaText', 1, 60) &&
+      reqStr(d, 'ctaLink', 1, 200) &&
+      optStr(d, 'desktopImageUrl', 700) &&
+      optStr(d, 'mobileImageUrl', 700) &&
+      d.enabled is bool &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidClassProgram(d) {
+      return d.keys().hasAll(['name', 'slug', 'ageGroup', 'description', 'admissionsOpen', 'isVisible']) &&
+      d.keys().hasOnly([
+        'name', 'slug', 'ageGroup', 'ageConfirmed', 'timings', 'description',
+        'activities', 'admissionsOpen', 'accent', 'sortOrder', 'isVisible', 'updatedAt'
+      ]) &&
+      reqStr(d, 'name', 2, 100) &&
+      reqStr(d, 'slug', 2, 80) &&
+      reqStr(d, 'ageGroup', 1, 80) &&
+      optBool(d, 'ageConfirmed') &&
+      optStr(d, 'timings', 100) &&
+      reqStr(d, 'description', 2, 1200) &&
+      optBoundedStrList(d, 'activities', 15) &&
+      d.admissionsOpen is bool &&
+      (!( 'accent' in d ) || d.accent in ['yellow', 'sky', 'pink', 'purple']) &&
+      optNum(d, 'sortOrder') &&
+      d.isVisible is bool &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidFacility(d) {
+      return d.keys().hasAll(['title', 'description', 'isVisible']) &&
+      d.keys().hasOnly([
+        'title', 'description', 'imageUrl', 'category', 'accent',
+        'sortOrder', 'isVisible', 'updatedAt'
+      ]) &&
+      reqStr(d, 'title', 2, 120) &&
+      reqStr(d, 'description', 2, 1000) &&
+      optStr(d, 'imageUrl', 700) &&
+      optStr(d, 'category', 60) &&
+      (!('accent' in d) || d.accent in ['yellow', 'sky', 'pink', 'purple']) &&
+      optNum(d, 'sortOrder') &&
+      d.isVisible is bool &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidTeacher(d) {
+      return d.keys().hasAll(['name', 'role', 'isVisible']) &&
+      d.keys().hasOnly([
+        'name', 'role', 'qualification', 'experience', 'bio',
+        'photoUrl', 'sortOrder', 'isVisible', 'updatedAt'
+      ]) &&
+      reqStr(d, 'name', 2, 120) &&
+      reqStr(d, 'role', 2, 120) &&
+      optStr(d, 'qualification', 180) &&
+      optStr(d, 'experience', 80) &&
+      optStr(d, 'bio', 800) &&
+      optStr(d, 'photoUrl', 700) &&
+      optNum(d, 'sortOrder') &&
+      d.isVisible is bool &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidGalleryCategory(d) {
+      return d.keys().hasAll(['name']) &&
+      d.keys().hasOnly(['name', 'description', 'sortOrder']) &&
+      reqStr(d, 'name', 2, 80) &&
+      optStr(d, 'description', 300) &&
+      optNum(d, 'sortOrder');
+    }
+
+    function isValidGalleryItem(d) {
+      return d.keys().hasAll(['title', 'mediaType', 'category', 'url', 'consentConfirmed', 'published']) &&
+      d.keys().hasOnly([
+        'title', 'mediaType', 'category', 'url', 'caption',
+        'eventDate', 'consentConfirmed', 'published', 'createdAt'
+      ]) &&
+      reqStr(d, 'title', 2, 160) &&
+      d.mediaType in ['photo', 'video'] &&
+      reqStr(d, 'category', 2, 80) &&
+      reqStr(d, 'url', 5, 700) &&
+      optStr(d, 'caption', 500) &&
+      optStr(d, 'eventDate', 20) &&
+      d.consentConfirmed is bool &&
+      d.published is bool &&
+      optStr(d, 'createdAt', 40);
+    }
+
+    function isValidAdmissionSettings(d) {
+      return d.keys().hasAll(['isOpen', 'academicYear']) &&
+      d.keys().hasOnly([
+        'isOpen', 'academicYear', 'statusNote', 'brochureUrl', 'brochureLabel',
+        'procedureSteps', 'requiredDocuments', 'updatedAt'
+      ]) &&
+      d.isOpen is bool &&
+      reqStr(d, 'academicYear', 2, 40) &&
+      optStr(d, 'statusNote', 300) &&
+      optStr(d, 'brochureUrl', 700) &&
+      optStr(d, 'brochureLabel', 120) &&
+      optBoundedStrList(d, 'procedureSteps', 12) &&
+      optBoundedStrList(d, 'requiredDocuments', 20) &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidAdmissionDocument(d) {
+      return d.keys().hasAll(['title', 'fileUrl']) &&
+      d.keys().hasOnly(['title', 'description', 'fileUrl', 'updatedAt']) &&
+      reqStr(d, 'title', 2, 160) &&
+      optStr(d, 'description', 400) &&
+      reqStr(d, 'fileUrl', 5, 700) &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidEvent(d) {
+      return d.keys().hasAll(['title', 'category', 'eventDate', 'venue', 'description', 'status', 'featured', 'published']) &&
+      d.keys().hasOnly([
+        'title', 'category', 'eventDate', 'eventTime', 'venue', 'description',
+        'bannerUrl', 'status', 'featured', 'published', 'publishAt',
+        'createdAt', 'updatedAt'
+      ]) &&
+      reqStr(d, 'title', 2, 160) &&
+      reqStr(d, 'category', 2, 80) &&
+      reqStr(d, 'eventDate', 8, 20) &&
+      optStr(d, 'eventTime', 60) &&
+      reqStr(d, 'venue', 2, 180) &&
+      reqStr(d, 'description', 2, 2500) &&
+      optStr(d, 'bannerUrl', 700) &&
+      d.status in ['upcoming', 'completed'] &&
+      d.featured is bool &&
+      d.published is bool &&
+      optStr(d, 'publishAt', 30) &&
+      optStr(d, 'createdAt', 40) &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidNotice(d) {
+      return d.keys().hasAll(['title', 'category', 'description', 'publishDate', 'isImportant', 'isPinned', 'published', 'archived']) &&
+      d.keys().hasOnly([
+        'title', 'category', 'description', 'publishDate', 'expiryDate',
+        'attachmentUrl', 'attachmentName', 'imageUrl', 'isImportant',
+        'isPinned', 'published', 'archived', 'createdAt', 'updatedAt'
+      ]) &&
+      reqStr(d, 'title', 2, 180) &&
+      d.category in [
+        'General Announcement', 'Holiday Notice', 'Examination Notice',
+        'Admission Notice', 'Important Announcement', 'Parent Information'
+      ] &&
+      reqStr(d, 'description', 2, 3000) &&
+      reqStr(d, 'publishDate', 8, 20) &&
+      optStr(d, 'expiryDate', 20) &&
+      optStr(d, 'attachmentUrl', 700) &&
+      optStr(d, 'attachmentName', 160) &&
+      optStr(d, 'imageUrl', 700) &&
+      d.isImportant is bool &&
+      d.isPinned is bool &&
+      d.published is bool &&
+      d.archived is bool &&
+      optStr(d, 'createdAt', 40) &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidHoliday(d) {
+      return d.keys().hasAll(['title', 'date', 'type']) &&
+      d.keys().hasOnly(['title', 'date', 'endDate', 'type', 'description', 'createdAt']) &&
+      reqStr(d, 'title', 2, 140) &&
+      reqStr(d, 'date', 8, 20) &&
+      optStr(d, 'endDate', 20) &&
+      d.type in ['Holiday', 'Festival', 'Special Activity'] &&
+      optStr(d, 'description', 800) &&
+      optStr(d, 'createdAt', 40);
+    }
+
+    function isValidTestimonial(d) {
+      return d.keys().hasAll(['parentName', 'quote', 'published']) &&
+      d.keys().hasOnly(['parentName', 'childClass', 'quote', 'published', 'createdAt']) &&
+      reqStr(d, 'parentName', 2, 120) &&
+      optStr(d, 'childClass', 80) &&
+      reqStr(d, 'quote', 5, 1000) &&
+      d.published is bool &&
+      optStr(d, 'createdAt', 40);
+    }
+
+    function isValidSocialLink(d) {
+      return d.keys().hasAll(['platform', 'label', 'url', 'isVisible']) &&
+      d.keys().hasOnly(['platform', 'label', 'url', 'isVisible', 'sortOrder']) &&
+      d.platform in ['YouTube', 'Instagram', 'Facebook', 'WhatsApp', 'Website'] &&
+      reqStr(d, 'label', 2, 80) &&
+      reqStr(d, 'url', 5, 500) &&
+      d.isVisible is bool &&
+      optNum(d, 'sortOrder');
+    }
+
+    function isValidAdminProfile(d) {
+      return d.keys().hasAll(['uid', 'email', 'name', 'role']) &&
+      d.keys().hasOnly(['uid', 'email', 'name', 'role', 'createdAt']) &&
+      reqStr(d, 'uid', 2, 128) &&
+      reqStr(d, 'email', 5, 140) &&
+      reqStr(d, 'name', 2, 120) &&
+      d.role in ['super_admin', 'admin'] &&
+      optStr(d, 'createdAt', 40);
+    }
+
+    // ---- Collection Rules ----
+    match /school_profile/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isValidId(docId) && isValidSchoolProfile(incoming()) && isAdmin();
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /school_settings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isValidId(docId) && isValidSchoolSettings(incoming()) && isAdmin();
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /hero_banners/{bannerId} {
+      allow get: if isValidId(bannerId) && (existing().enabled == true || isAdmin());
+      allow list: if resource.data.enabled == true || isAdmin();
+      allow create, update: if isValidId(bannerId) && isValidHeroBanner(incoming()) && isAdmin();
+      allow delete: if isValidId(bannerId) && isAdmin();
+    }
+
+    match /classes/{classId} {
+      allow get: if isValidId(classId) && (existing().isVisible == true || isAdmin());
+      allow list: if resource.data.isVisible == true || isAdmin();
+      allow create, update: if isValidId(classId) && isValidClassProgram(incoming()) && isAdmin();
+      allow delete: if isValidId(classId) && isAdmin();
+    }
+
+    match /facilities/{facilityId} {
+      allow get: if isValidId(facilityId) && (existing().isVisible == true || isAdmin());
+      allow list: if resource.data.isVisible == true || isAdmin();
+      allow create, update: if isValidId(facilityId) && isValidFacility(incoming()) && isAdmin();
+      allow delete: if isValidId(facilityId) && isAdmin();
+    }
+
+    match /teachers/{teacherId} {
+      allow get: if isValidId(teacherId) && (existing().isVisible == true || isAdmin());
+      allow list: if resource.data.isVisible == true || isAdmin();
+      allow create, update: if isValidId(teacherId) && isValidTeacher(incoming()) && isAdmin();
+      allow delete: if isValidId(teacherId) && isAdmin();
+    }
+
+    match /gallery_categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create, update: if isValidId(categoryId) && isValidGalleryCategory(incoming()) && isAdmin();
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(itemId) && isValidGalleryItem(incoming()) && isAdmin();
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /admission_settings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isValidId(docId) && isValidAdmissionSettings(incoming()) && isAdmin();
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /admission_documents/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isValidId(docId) && isValidAdmissionDocument(incoming()) && isAdmin();
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /admission_enquiries/{docId} {
+      allow get: if isValidId(docId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(docId) && isValidAdmissionEnquiryCreate(incoming());
+      allow update: if isValidId(docId) && isValidAdmissionEnquiryUpdate(incoming()) && isAdmin() &&
+        incoming().enquiryId == existing().enquiryId;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /contact_messages/{docId} {
+      allow get: if isValidId(docId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(docId) && isValidContactMessageCreate(incoming());
+      allow update: if isValidId(docId) && isValidContactMessageUpdate(incoming()) && isAdmin();
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(eventId) && isValidEvent(incoming()) && isAdmin();
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    match /notices/{noticeId} {
+      allow get: if isValidId(noticeId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(noticeId) && isValidNotice(incoming()) && isAdmin();
+      allow delete: if isValidId(noticeId) && isAdmin();
+    }
+
+    match /holidays/{holidayId} {
+      allow get: if isValidId(holidayId);
+      allow list: if true;
+      allow create, update: if isValidId(holidayId) && isValidHoliday(incoming()) && isAdmin();
+      allow delete: if isValidId(holidayId) && isAdmin();
+    }
+
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(testimonialId) && isValidTestimonial(incoming()) && isAdmin();
+      allow delete: if isValidId(testimonialId) && isAdmin();
+    }
+
+    match /social_links/{linkId} {
+      allow get: if isValidId(linkId) && (existing().isVisible == true || isAdmin());
+      allow list: if resource.data.isVisible == true || isAdmin();
+      allow create, update: if isValidId(linkId) && isValidSocialLink(incoming()) && isAdmin();
+      allow delete: if isValidId(linkId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create, update: if isValidId(uid) && isValidAdminProfile(incoming()) && isAdmin();
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}
