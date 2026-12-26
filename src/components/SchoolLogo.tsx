@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SCHOOL_IMAGES } from '../data/defaults';
 import { sanitizeExternalUrl } from '../utils/validation';
+import { isLocalMediaPath, resolveMediaDataUrl } from '../lib/mediaFallback';
 
 interface SchoolLogoProps {
   logoUrl?: string;
@@ -9,15 +10,40 @@ interface SchoolLogoProps {
 
 export function SchoolLogo({ logoUrl, compact = false }: SchoolLogoProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [fallbackSrc, setFallbackSrc] = useState<string | null>(null);
+  const [triedDb, setTriedDb] = useState(false);
   const resolvedLogo = logoUrl ? sanitizeExternalUrl(logoUrl) : SCHOOL_IMAGES.logo;
 
-  if (resolvedLogo && !imgFailed) {
+  useEffect(() => {
+    setImgFailed(false);
+    setFallbackSrc(null);
+    setTriedDb(false);
+  }, [logoUrl]);
+
+  const activeSrc = fallbackSrc || resolvedLogo;
+
+  const handleError = () => {
+    if (!triedDb && isLocalMediaPath(resolvedLogo)) {
+      setTriedDb(true);
+      resolveMediaDataUrl(resolvedLogo).then((dataUrl) => {
+        if (dataUrl) {
+          setFallbackSrc(dataUrl);
+        } else {
+          setImgFailed(true);
+        }
+      });
+      return;
+    }
+    setImgFailed(true);
+  };
+
+  if (activeSrc && !imgFailed) {
     return (
       <img
-        src={resolvedLogo}
+        src={activeSrc}
         alt="London Kids Preschool, Lohegaon logo"
         referrerPolicy="no-referrer"
-        onError={() => setImgFailed(true)}
+        onError={handleError}
         className={`${
           compact ? 'w-11 h-11' : 'w-14 h-14'
         } rounded-full object-cover border-2 border-lk-yellow bg-white shadow-[0_3px_0_#C88300,0_6px_12px_rgba(22,48,79,0.16)] shrink-0`}

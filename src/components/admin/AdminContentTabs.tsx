@@ -697,7 +697,7 @@ export function AdminTeachersTab({
         {principalVisible ? (
           <>
             <div className="flex items-center gap-4 min-w-0">
-              <img
+              <SafeImage
                 src={displayPrincipalPhoto}
                 alt={displayPrincipalName}
                 className="w-14 h-14 rounded-full object-cover object-top border-2 border-lk-pink shrink-0"
@@ -775,7 +775,7 @@ export function AdminTeachersTab({
       {/* Dedicated Main Trustee Card (Vikas Mogadpalli) */}
       <div className="rounded-2xl border bg-white border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
-          <img
+          <SafeImage
             src={displayVikasPhoto}
             alt={displayVikasName}
             className="w-14 h-14 rounded-full object-cover object-top border-2 border-lk-sky shrink-0"
@@ -948,10 +948,15 @@ export function AdminTeachersTab({
               <div key={t.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5 min-w-0">
                   {t.photoUrl ? (
-                    <img
+                    <SafeImage
                       src={t.photoUrl}
                       alt={t.name}
                       className="w-12 h-12 rounded-full object-cover object-top border border-slate-200 shrink-0"
+                      fallback={
+                        <span className="w-12 h-12 rounded-full bg-lk-lavender-soft text-lk-lavender-deep font-display font-bold flex items-center justify-center shrink-0 border border-lk-lavender/40">
+                          {(t.name || 'T').slice(0, 1).toUpperCase()}
+                        </span>
+                      }
                     />
                   ) : (
                     <span className="w-12 h-12 rounded-full bg-lk-lavender-soft text-lk-lavender-deep font-display font-bold flex items-center justify-center shrink-0 border border-lk-lavender/40">

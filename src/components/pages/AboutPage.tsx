@@ -40,7 +40,7 @@ export function AboutPage({ data, onNavigate }: AboutPageProps) {
             )}
             <div>
               <span className="font-display text-xl font-bold text-school-navy block">{profile.centreHead}</span>
-              <span className="text-xs text-school-navy/65">Trustee</span>
+              <span className="text-xs text-school-navy/65">Main Trustee</span>
             </div>
             <div>
               <span className="font-display text-xl font-bold text-school-navy block tabular-nums">{profile.timings}</span>

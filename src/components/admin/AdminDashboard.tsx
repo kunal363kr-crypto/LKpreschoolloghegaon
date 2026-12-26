@@ -291,8 +291,11 @@ export function AdminDashboard({
       }
       if (code === 'auth/unauthorized-domain') {
         const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        const isWwwMismatch = host === 'www.lkpreschoollohegaon.in';
         setAuthError(
-          `Google Sign-In is not authorized for "${host}". Open the official school link, or add this domain in Firebase Console → Authentication → Settings → Authorized domains. (${code})`,
+          isWwwMismatch
+            ? `Add "www.lkpreschoollohegaon.in" (with "www.") in Firebase Console → Authentication → Settings → Authorized domains. Only "lkpreschoollohegaon.in" without "www." is currently added. (${code})`
+            : `Google Sign-In is not authorized for "${host}". Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains. (${code})`,
         );
         return;
       }

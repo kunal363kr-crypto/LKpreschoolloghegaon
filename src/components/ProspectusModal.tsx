@@ -6,6 +6,7 @@ import { DEFAULT_PROSPECTUS_SETTINGS, SCHOOL_IMAGES, VERIFIED_LISTINGS } from '.
 import { resolveLeadership } from '../utils/trustees';
 import { sanitizeExternalUrl } from '../utils/validation';
 import { trackSiteEvent } from '../services/schoolService';
+import { SafeImage } from './SafeImage';
 
 interface ProspectusModalProps {
   open: boolean;
@@ -134,9 +135,10 @@ export function ProspectusModal({ open, onClose, data }: ProspectusModalProps) {
           {/* Brochure Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b-4 border-[#FFB703]">
             <div className="flex items-center gap-4">
-              <img
+              <SafeImage
                 src={profile.logoUrl || SCHOOL_IMAGES.logo}
                 alt={`${profile.schoolName} logo`}
+                eager
                 className="w-20 h-20 rounded-full object-cover border-4 border-[#FFB703] shrink-0"
               />
               <div>

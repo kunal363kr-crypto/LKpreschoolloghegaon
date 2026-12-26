@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ExternalLink, Upload, X } from 'lucide-react';
 import { FIREBASE_PROJECT_ID, StorageUploadError, uploadSchoolAsset, type StorageFolder } from '../../lib/firebase';
+import { isLocalMediaPath, resolveMediaDataUrl } from '../../lib/mediaFallback';
 import { normalizeAssetUrl, sanitizeExternalUrl } from '../../utils/validation';
 
 interface AssetInputProps {
@@ -27,9 +28,13 @@ export function AssetInput({
   const [notice, setNotice] = useState('');
   const [needsStorageSetup, setNeedsStorageSetup] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
+  const [fallbackPreview, setFallbackPreview] = useState<string | null>(null);
+  const [triedDb, setTriedDb] = useState(false);
 
   useEffect(() => {
     setPreviewFailed(false);
+    setFallbackPreview(null);
+    setTriedDb(false);
   }, [value]);
 
   const accept =
@@ -158,10 +163,23 @@ export function AssetInput({
           <div className="w-32 h-20 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
             {!previewFailed ? (
               <img
-                src={safePreview}
+                src={fallbackPreview || safePreview}
                 alt={label}
                 referrerPolicy="no-referrer"
-                onError={() => setPreviewFailed(true)}
+                onError={() => {
+                  if (!triedDb && isLocalMediaPath(safePreview)) {
+                    setTriedDb(true);
+                    resolveMediaDataUrl(safePreview).then((dataUrl) => {
+                      if (dataUrl) {
+                        setFallbackPreview(dataUrl);
+                      } else {
+                        setPreviewFailed(true);
+                      }
+                    });
+                    return;
+                  }
+                  setPreviewFailed(true);
+                }}
                 className="w-full h-full object-cover"
               />
             ) : (

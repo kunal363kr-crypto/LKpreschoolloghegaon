@@ -128,3 +128,36 @@ export async function uploadCompressedImageToCloud(folder: StorageFolder, file: 
 
   return `/api/media/${mediaId}`;
 }
+
+const resolvedMediaCache = new Map<string, string>();
+const MEDIA_PATH_RE = /^\/api\/media\/([a-zA-Z0-9_-]{8,64})$/;
+const ALLOWED_FALLBACK_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+export function isLocalMediaPath(src: string | undefined | null): boolean {
+  return Boolean(src && MEDIA_PATH_RE.test(src.trim()));
+}
+
+export async function resolveMediaDataUrl(src: string): Promise<string | null> {
+  const trimmed = src.trim();
+  const match = trimmed.match(MEDIA_PATH_RE);
+  if (!match) return null;
+  const mediaId = match[1];
+
+  const cached = resolvedMediaCache.get(mediaId);
+  if (cached) return cached;
+
+  try {
+    const { getDoc } = await import('firebase/firestore');
+    const snap = await getDoc(doc(db, 'school_media', mediaId));
+    if (!snap.exists()) return null;
+    const data = snap.data() as { mimeType?: string; dataBase64?: string };
+    if (!data.mimeType || !ALLOWED_FALLBACK_MIME.has(data.mimeType) || !data.dataBase64) {
+      return null;
+    }
+    const dataUrl = `data:${data.mimeType};base64,${data.dataBase64}`;
+    resolvedMediaCache.set(mediaId, dataUrl);
+    return dataUrl;
+  } catch {
+    return null;
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { SCHOOL_IMAGES } from '../data/defaults';
+import { SafeImage } from './SafeImage';
 import { triggerWelcomeSound } from '../utils/welcomeAudio';
 
 interface WelcomeSplashProps {
@@ -76,9 +77,10 @@ export function WelcomeSplash({
               aria-hidden="true"
             />
             <div className="relative w-full h-full rounded-full overflow-hidden border-4 border-lk-yellow bg-white shadow-md">
-              <img
+              <SafeImage
                 src={logoUrl || SCHOOL_IMAGES.logo}
                 alt={`${schoolName} logo`}
+                eager
                 className="w-full h-full object-cover"
               />
             </div>

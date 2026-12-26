@@ -190,8 +190,12 @@ function AppContent() {
     const description =
       siteData.settings.metaDescription ||
       'London Kids Preschool, Lohegaon, Pune offers Playgroup, Nursery, Junior KG, and Senior KG with smart classrooms, play areas, and CCTV security.';
-    const currentUrl = `${window.location.origin}${window.location.pathname}`;
-    const absoluteLogo = `${window.location.origin}${siteData.profile.logoUrl || '/assets/aistudio/logo_a377b49b.jpeg'}`;
+    const canonicalOrigin = 'https://www.lkpreschoollohegaon.in';
+    const currentUrl = `${canonicalOrigin}${window.location.pathname}`;
+    const rawLogo = (siteData.profile.logoUrl || '/assets/aistudio/logo_a377b49b.jpeg').trim();
+    const absoluteLogo = /^https?:\/\//i.test(rawLogo)
+      ? rawLogo
+      : `${canonicalOrigin}${rawLogo.startsWith('/') ? rawLogo : `/${rawLogo}`}`;
 
     document.title = title;
     setMetaProperty('name', 'description', description);

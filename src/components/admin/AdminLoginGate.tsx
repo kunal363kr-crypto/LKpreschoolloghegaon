@@ -64,6 +64,7 @@ export function AdminLoginGate({
 }: AdminLoginGateProps) {
   const [statusLoading, setStatusLoading] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [serverApiAvailable, setServerApiAvailable] = useState(true);
 
   const [selectedEmail, setSelectedEmail] = useState<string>(ADMIN_EMAILS[0]);
   const [password, setPassword] = useState('');
@@ -77,13 +78,22 @@ export function AdminLoginGate({
   useEffect(() => {
     let active = true;
     fetch('/api/admin/status')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { needsSetup?: boolean } | null) => {
+      .then(async (res) => {
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          return { available: false as const, needsSetup: false };
+        }
+        const json = (await res.json()) as { needsSetup?: boolean };
+        return { available: true as const, needsSetup: Boolean(json?.needsSetup) };
+      })
+      .then((result) => {
         if (!active) return;
-        setNeedsSetup(Boolean(json?.needsSetup));
+        setServerApiAvailable(result.available);
+        setNeedsSetup(result.needsSetup);
       })
       .catch(() => {
         if (!active) return;
+        setServerApiAvailable(false);
         setNeedsSetup(false);
       })
       .finally(() => {
@@ -145,6 +155,12 @@ export function AdminLoginGate({
     try {
       // Server Admin ID (LONDONKIDSADMIN) authenticates directly via server scrypt / env secret.
       if (!isEmailAccount) {
+        if (!serverApiAvailable) {
+          setLocalError(
+            'LONDONKIDSADMIN login needs the backend server. On www.lkpreschoollohegaon.in, sign in with Google using kunal363kr@gmail.com or vikasmogadpalli@gmail.com (make sure "www.lkpreschoollohegaon.in" is added in Firebase Authorized Domains).',
+          );
+          return;
+        }
         const serverResult = await tryServerLogin(normalizedLogin, password, needsSetup).catch(() => null);
         if (serverResult?.ok && serverResult.json.token && serverResult.json.adminId) {
           if (!isAllowedPasswordLogin(serverResult.json.adminId)) {

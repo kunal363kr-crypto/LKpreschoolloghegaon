@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { sanitizeExternalUrl } from '../utils/validation';
+import { isLocalMediaPath, resolveMediaDataUrl } from '../lib/mediaFallback';
 
 interface SafeImageProps {
   src?: string;
@@ -20,9 +21,34 @@ export function SafeImage({
   fallback,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
+  const [fallbackSrc, setFallbackSrc] = useState<string | null>(null);
+  const [triedDb, setTriedDb] = useState(false);
   const safeSrc = sanitizeExternalUrl(src);
 
-  if (!safeSrc || failed) {
+  useEffect(() => {
+    setFailed(false);
+    setFallbackSrc(null);
+    setTriedDb(false);
+  }, [src]);
+
+  const activeSrc = fallbackSrc || safeSrc;
+
+  const handleError = () => {
+    if (!triedDb && isLocalMediaPath(safeSrc)) {
+      setTriedDb(true);
+      resolveMediaDataUrl(safeSrc).then((dataUrl) => {
+        if (dataUrl) {
+          setFallbackSrc(dataUrl);
+        } else {
+          setFailed(true);
+        }
+      });
+      return;
+    }
+    setFailed(true);
+  };
+
+  if (!activeSrc || failed) {
     if (fallback) {
       return <>{fallback}</>;
     }
@@ -42,11 +68,11 @@ export function SafeImage({
 
   return (
     <img
-      src={safeSrc}
+      src={activeSrc}
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={handleError}
       className={className}
     />
   );
