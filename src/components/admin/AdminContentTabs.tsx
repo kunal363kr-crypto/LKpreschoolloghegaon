@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type {
   AccentTone,
@@ -41,6 +41,13 @@ import { AssetInput } from './AssetInput';
 import { formatReadableDate } from '../../utils/calendar';
 import { runAdminWrite } from './adminAction';
 import { CENTRE_HEAD_INFO, PRINCIPAL_INFO } from '../../data/defaults';
+import {
+  buildDefaultVikasTeacher,
+  buildDemoSlotMutation,
+  getAdminDemoTrusteesToShow,
+  isPrimaryVikasRecord,
+  isTrusteeRole,
+} from '../../utils/trustees';
 
 export function AdminProfileTab({
   profile,
@@ -554,35 +561,56 @@ export function AdminTeachersTab({
     sortOrder: teachers.length + 1,
     isVisible: true,
   };
+  const formRef = useRef<HTMLFormElement | null>(null);
   const [form, setForm] = useState<Teacher>(empty);
   const [confirmDeletePrincipal, setConfirmDeletePrincipal] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const principalRecords = teachers.filter((t) => t.role.toLowerCase().includes('principal'));
   const hasPrincipalRecord = principalRecords.length > 0;
-  const hasTrusteeRecord = teachers.some((t) => t.role.toLowerCase().includes('trustee'));
+  const hasTrusteeRecord = teachers.some((t) => isTrusteeRole(t.role));
+  const vikasRecord = teachers.find((t) => isTrusteeRole(t.role) && isPrimaryVikasRecord(t));
+  const displayVikasName = vikasRecord?.name || CENTRE_HEAD_INFO.name;
+  const displayVikasRole =
+    !vikasRecord?.role?.trim() ||
+    vikasRecord.role.trim().toLowerCase() === 'trustee' ||
+    vikasRecord.role.toLowerCase().includes('head')
+      ? 'Main Trustee'
+      : vikasRecord.role;
+  const displayVikasPhoto = vikasRecord?.photoUrl || CENTRE_HEAD_INFO.photoUrl;
+  const demoRows = getAdminDemoTrusteesToShow(teachers);
+  const visibleStaffRows = [...teachers, ...demoRows];
+  const isDemoPlaceholder = (id: string) => demoRows.some((d) => d.id === id);
+
   const principalVisible = settings.showPrincipal !== false;
   const activePrincipal = principalRecords[0];
   const displayPrincipalName = activePrincipal?.name || PRINCIPAL_INFO.name;
   const displayPrincipalRole = activePrincipal?.role || PRINCIPAL_INFO.role;
   const displayPrincipalPhoto = activePrincipal?.photoUrl || PRINCIPAL_INFO.photoUrl;
 
+  const openEditor = (target: Teacher) => {
+    setForm(target);
+    window.setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const isPrincipalRole = form.role.toLowerCase().includes('principal');
     const ok = await runAdminWrite(
       async () => {
-        await saveTeacher(form);
+        await saveTeacher(buildDemoSlotMutation(form, 'save'));
         if (isPrincipalRole && settings.showPrincipal === false) {
           await saveSchoolSettings({ ...settings, showPrincipal: true });
         }
         await onRefresh();
       },
       notify,
-      form.id ? 'Staff profile updated.' : 'Staff profile added.',
+      form.id ? 'Profile updated on the website.' : 'Profile added to the website.',
     );
     if (ok) {
-      setForm({ ...empty, sortOrder: teachers.length + 2 });
+      setForm({ ...empty, sortOrder: visibleStaffRows.length + 2 });
     }
   };
 
@@ -618,9 +646,10 @@ export function AdminTeachersTab({
   };
 
   const handleToggleVisible = async (t: Teacher) => {
+    const updated: Teacher = { ...t, isVisible: !t.isVisible };
     await runAdminWrite(
       async () => {
-        await saveTeacher({ ...t, isVisible: !t.isVisible });
+        await saveTeacher(isDemoPlaceholder(t.id) ? buildDemoSlotMutation(t, 'hide') : updated);
         await onRefresh();
       },
       notify,
@@ -629,7 +658,7 @@ export function AdminTeachersTab({
   };
 
   const handleLoadPrincipal = () => {
-    setForm({
+    openEditor({
       id: '',
       name: PRINCIPAL_INFO.name,
       role: PRINCIPAL_INFO.role,
@@ -643,26 +672,16 @@ export function AdminTeachersTab({
   };
 
   const handleStartAddTrustee = () => {
-    setForm({
+    openEditor({
       ...empty,
       role: 'Trustee',
-      sortOrder: teachers.length + 1,
+      sortOrder: visibleStaffRows.length + 3,
       isVisible: true,
     });
   };
 
   const handleLoadDefaultTrustee = () => {
-    setForm({
-      id: '',
-      name: CENTRE_HEAD_INFO.name,
-      role: 'Trustee',
-      qualification: '',
-      experience: '',
-      bio: 'Welcome to London Kids Preschool, Lohegaon. We believe the earliest school years should feel joyful, reassuring, and stimulating for both children and parents.',
-      photoUrl: CENTRE_HEAD_INFO.photoUrl,
-      sortOrder: 2,
-      isVisible: true,
-    });
+    openEditor(vikasRecord || buildDefaultVikasTeacher());
   };
 
   return (
@@ -753,7 +772,38 @@ export function AdminTeachersTab({
         )}
       </div>
 
-      <form onSubmit={handleSave} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+      {/* Dedicated Main Trustee Card (Vikas Mogadpalli) */}
+      <div className="rounded-2xl border bg-white border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <img
+            src={displayVikasPhoto}
+            alt={displayVikasName}
+            className="w-14 h-14 rounded-full object-cover object-top border-2 border-lk-sky shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-lk-sky-deep">
+              Main Trustee · Shown on Website
+            </p>
+            <p className="font-display text-lg font-bold text-school-navy truncate">
+              {displayVikasName}
+            </p>
+            <p className="text-xs text-slate-600 truncate">
+              {displayVikasRole}
+              {!vikasRecord ? ' (Default main trustee photo & profile)' : ' (Custom profile)'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleLoadDefaultTrustee}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lk-sky-soft border border-lk-sky text-lk-sky-deep text-xs font-bold hover:bg-lk-sky/25 cursor-pointer shrink-0"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+          Edit / Change Photo
+        </button>
+      </div>
+
+      <form ref={formRef} onSubmit={handleSave} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 scroll-mt-20">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-lg font-bold text-school-navy">
@@ -780,7 +830,7 @@ export function AdminTeachersTab({
                 onClick={handleLoadDefaultTrustee}
                 className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-school-navy text-xs font-semibold hover:bg-slate-50 cursor-pointer"
               >
-                Load Trustee ({CENTRE_HEAD_INFO.name})
+                Load Main Trustee ({CENTRE_HEAD_INFO.name})
               </button>
             )}
             {!form.id && !hasPrincipalRecord && (
@@ -879,101 +929,121 @@ export function AdminTeachersTab({
       </form>
 
       <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100">
-        {teachers.length === 0 ? (
+        <div className="px-5 py-3.5 bg-slate-50 rounded-t-2xl flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-school-navy">
+            Trustees &amp; Leadership Profiles ({visibleStaffRows.length})
+          </p>
+          <p className="text-xs text-slate-500">
+            Click Edit to upload a photo &amp; update details — changes appear live on the website.
+          </p>
+        </div>
+        {visibleStaffRows.length === 0 ? (
           <p className="p-8 text-center text-sm text-slate-500">
-            No custom staff profiles added yet. Click “Load Principal (Barkha Shrivastav)” or add a new teacher above.
+            No additional trustee or staff profiles added yet. Click “Add Trustee” above to add one.
           </p>
         ) : (
-          teachers.map((t) => (
-            <div key={t.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5 min-w-0">
-                {t.photoUrl ? (
-                  <img
-                    src={t.photoUrl}
-                    alt={t.name}
-                    className="w-12 h-12 rounded-full object-cover object-top border border-slate-200 shrink-0"
-                  />
-                ) : (
-                  <span className="w-12 h-12 rounded-full bg-lk-sky-soft text-school-navy font-display font-bold flex items-center justify-center shrink-0">
-                    {t.name.slice(0, 1).toUpperCase()}
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <p className="font-display font-semibold text-school-navy truncate">
-                    {t.name}{' '}
-                    {!t.isVisible && (
-                      <span className="text-xs font-normal text-amber-700">(Hidden)</span>
-                    )}
-                  </p>
-                  <p className="text-xs text-slate-500 truncate">
-                    {t.role}
-                    {t.qualification ? ` · ${t.qualification}` : ''}
-                    {t.experience ? ` · ${t.experience}` : ''}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleToggleVisible(t)}
-                  className="px-3 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-school-navy hover:bg-slate-50 cursor-pointer"
-                >
-                  {t.isVisible ? 'Hide' : 'Show'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setForm(t)}
-                  className="text-slate-600 hover:text-school-navy cursor-pointer"
-                  aria-label={`Edit ${t.name}`}
-                >
-                  <Pencil className="w-4 h-4" />
-                </button>
-                {confirmDeleteId === t.id ? (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const isLastPrincipal =
-                          t.role.toLowerCase().includes('principal') &&
-                          principalRecords.filter((r) => r.id !== t.id).length === 0;
-                        await runAdminWrite(
-                          async () => {
-                            await deleteTeacher(t.id);
-                            if (isLastPrincipal) {
-                              await saveSchoolSettings({ ...settings, showPrincipal: false });
-                            }
-                            await onRefresh();
-                          },
-                          notify,
-                          `${t.name} removed.`,
-                        );
-                        setConfirmDeleteId(null);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700 cursor-pointer"
-                    >
-                      Confirm
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(null)}
-                      className="px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
+          visibleStaffRows.map((t, index) => {
+            const isDemo = isDemoPlaceholder(t.id);
+            return (
+              <div key={t.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {t.photoUrl ? (
+                    <img
+                      src={t.photoUrl}
+                      alt={t.name}
+                      className="w-12 h-12 rounded-full object-cover object-top border border-slate-200 shrink-0"
+                    />
+                  ) : (
+                    <span className="w-12 h-12 rounded-full bg-lk-lavender-soft text-lk-lavender-deep font-display font-bold flex items-center justify-center shrink-0 border border-lk-lavender/40">
+                      {(t.name || 'T').slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-display font-semibold text-school-navy truncate">
+                      {t.name}
+                      {isDemo && (
+                        <span className="ml-2 text-[11px] font-bold text-lk-saffron bg-lk-yellow-soft px-2 py-0.5 rounded-full">
+                          Card #{index + 1} · Demo
+                        </span>
+                      )}
+                      {!t.isVisible && (
+                        <span className="ml-2 text-xs font-normal text-amber-700">(Hidden)</span>
+                      )}
+                    </p>
+                    <p className="text-xs text-slate-500 truncate">
+                      {t.role}
+                      {t.qualification ? ` · ${t.qualification}` : ''}
+                      {t.experience ? ` · ${t.experience}` : ''}
+                    </p>
                   </div>
-                ) : (
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setConfirmDeleteId(t.id)}
-                    className="text-slate-400 hover:text-red-600 cursor-pointer"
-                    aria-label={`Delete ${t.name}`}
+                    onClick={() => openEditor(t)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-lk-yellow text-school-navy text-xs font-bold hover:bg-[#F7C23B] cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Pencil className="w-3.5 h-3.5" />
+                    {t.photoUrl ? 'Edit' : 'Add Photo / Edit'}
                   </button>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleVisible(t)}
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-school-navy hover:bg-slate-50 cursor-pointer"
+                  >
+                    {t.isVisible ? 'Hide' : 'Show'}
+                  </button>
+                  {confirmDeleteId === t.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const isLastPrincipal =
+                            t.role.toLowerCase().includes('principal') &&
+                            principalRecords.filter((r) => r.id !== t.id).length === 0;
+                          await runAdminWrite(
+                            async () => {
+                              if (isDemo) {
+                                await saveTeacher(buildDemoSlotMutation(t, 'delete'));
+                              } else {
+                                await deleteTeacher(t.id);
+                              }
+                              if (isLastPrincipal) {
+                                await saveSchoolSettings({ ...settings, showPrincipal: false });
+                              }
+                              await onRefresh();
+                            },
+                            notify,
+                            `${t.name} removed.`,
+                          );
+                          setConfirmDeleteId(null);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700 cursor-pointer"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(t.id)}
+                      className="text-slate-400 hover:text-red-600 cursor-pointer"
+                      aria-label={`Delete ${t.name}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>
@@ -1232,31 +1302,161 @@ export function AdminSettingsTab({
   onRefresh: () => Promise<void>;
   notify: (msg: string) => void;
 }) {
-  const [form, setForm] = useState<SchoolSettings>(settings);
+  const [form, setForm] = useState<SchoolSettings>({
+    ...settings,
+    defaultTheme: settings.defaultTheme ?? 'navy',
+    defaultLanguage: settings.defaultLanguage ?? 'en',
+    showPrincipal: settings.showPrincipal !== false,
+    showProspectusButton: settings.showProspectusButton !== false,
+    showBookVisitButton: settings.showBookVisitButton !== false,
+    showLanguageSwitcher: settings.showLanguageSwitcher !== false,
+    showThemeSwitcher: settings.showThemeSwitcher !== false,
+    showDarkModeToggle: settings.showDarkModeToggle !== false,
+    showWelcomeSplash: settings.showWelcomeSplash !== false,
+    showPrintableCalendar: settings.showPrintableCalendar !== false,
+    showVideosSection: settings.showVideosSection !== false,
+    showReviewsSection: settings.showReviewsSection !== false,
+    showCampusMapSection: settings.showCampusMapSection !== false,
+    showFaqSection: settings.showFaqSection !== false,
+    visitSlots: settings.visitSlots ?? '9:30 AM, 10:30 AM, 11:30 AM, 12:30 PM',
+  });
+  const [saving, setSaving] = useState(false);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    await runAdminWrite(
-      async () => {
-        await saveSchoolSettings(form);
-        await onRefresh();
-      },
-      notify,
-      'Website settings saved.',
-    );
+    setSaving(true);
+    try {
+      await runAdminWrite(
+        async () => {
+          await saveSchoolSettings(form);
+          await onRefresh();
+        },
+        notify,
+        'Website settings & feature controls saved.',
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
+  const toggleItems: { key: keyof SchoolSettings; label: string; desc: string }[] = [
+    { key: 'showProspectusButton', label: 'Prospectus Download Button', desc: 'Show Download Prospectus on Hero, Welcome, CTA & Admissions' },
+    { key: 'showBookVisitButton', label: 'Book Campus Visit Scheduler', desc: 'Show guided date & morning slot booking popup buttons' },
+    { key: 'showLanguageSwitcher', label: 'Language Switcher (EN | हि | म)', desc: 'Show English / Hindi / Marathi switcher in top bar' },
+    { key: 'showThemeSwitcher', label: 'Color Theme Switcher', desc: 'Allow visitors to pick from 5 school color palettes' },
+    { key: 'showDarkModeToggle', label: 'Light / Dark Mode Toggle', desc: 'Show Sun / Moon toggle in top utility bar' },
+    { key: 'showWelcomeSplash', label: 'Welcome Logo & Voice Splash', desc: 'Play logo splash and welcome announcement on entry' },
+    { key: 'showPrintableCalendar', label: 'Printable Holiday Calendar', desc: 'Show Print / Save PDF button inside Holiday Calendar' },
+    { key: 'showVideosSection', label: 'Campus Videos Section', desc: 'Display campus tour & celebration videos on Home page' },
+    { key: 'showReviewsSection', label: 'Google / Justdial Reviews Showcase', desc: 'Display verified public listings card on Home page' },
+    { key: 'showCampusMapSection', label: 'Interactive Campus Map Section', desc: 'Display Google Map showcase card on Home page' },
+    { key: 'showFaqSection', label: 'Parent Quick Answers FAQ', desc: 'Display accordion FAQ section on Home page' },
+    { key: 'showTestimonials', label: 'Parent Testimonials', desc: 'Show published parent quotes when available' },
+    { key: 'showGallery', label: 'Photo & Video Gallery', desc: 'Show gallery content across the website' },
+    { key: 'showHolidays', label: 'Holiday Calendar', desc: 'Enable monthly holiday calendar tab' },
+    { key: 'showPrincipal', label: 'Principal Profile Display', desc: 'Display Principal profile card alongside Trustee' },
+  ];
+
   return (
-    <form onSubmit={handleSave} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-      <h3 className="font-display text-lg font-bold text-school-navy">Website & SEO Settings</h3>
-      <input type="text" required value={form.siteTitle} onChange={(e) => setForm({ ...form, siteTitle: e.target.value })} placeholder="Site Title" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-      <textarea rows={2} value={form.metaDescription} onChange={(e) => setForm({ ...form, metaDescription: e.target.value })} placeholder="Meta description" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-      <input type="text" value={form.footerNote} onChange={(e) => setForm({ ...form, footerNote: e.target.value })} placeholder="Footer note" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-      <div className="flex flex-wrap gap-6 text-sm text-school-navy">
-        <label className="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.showTestimonials} onChange={(e) => setForm({ ...form, showTestimonials: e.target.checked })} />Show Testimonials Section</label>
-        <label className="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.showGallery} onChange={(e) => setForm({ ...form, showGallery: e.target.checked })} />Show Gallery</label>
-        <label className="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.showHolidays} onChange={(e) => setForm({ ...form, showHolidays: e.target.checked })} />Show Holidays Calendar</label>
+    <form onSubmit={handleSave} className="space-y-6">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+        <h3 className="font-display text-lg font-bold text-school-navy">Website SEO &amp; Branding</h3>
+        <div className="space-y-3">
+          <div>
+            <label className="block text-xs font-bold text-school-navy mb-1">Website Title (Google &amp; WhatsApp Share Preview)</label>
+            <input type="text" required maxLength={120} value={form.siteTitle} onChange={(e) => setForm({ ...form, siteTitle: e.target.value })} placeholder="Site Title" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-school-navy mb-1">Meta Description</label>
+            <textarea rows={2} maxLength={300} value={form.metaDescription} onChange={(e) => setForm({ ...form, metaDescription: e.target.value })} placeholder="Meta description" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-school-navy mb-1">Footer Copyright School Label</label>
+            <input type="text" maxLength={300} value={form.footerNote} onChange={(e) => setForm({ ...form, footerNote: e.target.value })} placeholder="Footer note" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
       </div>
-      <button type="submit" className="px-5 py-2.5 rounded-xl bg-school-navy text-white text-sm font-semibold cursor-pointer">Save Settings</button>
+
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+        <h3 className="font-display text-lg font-bold text-school-navy">Defaults &amp; Campus Visit Slots</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold text-school-navy mb-1">Default Color Theme (New Visitors)</label>
+            <select
+              value={form.defaultTheme || 'navy'}
+              onChange={(e) => setForm({ ...form, defaultTheme: e.target.value as SchoolSettings['defaultTheme'] })}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+            >
+              <option value="navy">Royal Navy &amp; Gold</option>
+              <option value="maroon">Heritage Maroon &amp; Saffron</option>
+              <option value="sky">Bright Sky &amp; Coral</option>
+              <option value="forest">Forest Green &amp; Marigold</option>
+              <option value="plum">Royal Plum &amp; Amber</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-school-navy mb-1">Default Website Language</label>
+            <select
+              value={form.defaultLanguage || 'en'}
+              onChange={(e) => setForm({ ...form, defaultLanguage: e.target.value as SchoolSettings['defaultLanguage'] })}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+            >
+              <option value="en">English (EN)</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+              <option value="mr">मराठी (Marathi)</option>
+            </select>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-bold text-school-navy mb-1">Campus Visit Time Slots (comma-separated)</label>
+            <input
+              type="text"
+              maxLength={200}
+              value={form.visitSlots || ''}
+              onChange={(e) => setForm({ ...form, visitSlots: e.target.value })}
+              placeholder="9:30 AM, 10:30 AM, 11:30 AM, 12:30 PM"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+        <div>
+          <h3 className="font-display text-lg font-bold text-school-navy">Feature Controls (Show / Hide Website Features)</h3>
+          <p className="text-xs text-slate-600 mt-0.5">Turn any website feature or homepage section on or off instantly.</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {toggleItems.map((item) => {
+            const checked = Boolean(form[item.key]);
+            return (
+              <label
+                key={item.key}
+                className="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={(e) => setForm({ ...form, [item.key]: e.target.checked })}
+                  className="mt-1 shrink-0"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold text-school-navy">{item.label}</span>
+                  <span className="block text-xs text-slate-500 mt-0.5">{item.desc}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        <div className="pt-2">
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-6 py-2.5 rounded-xl bg-school-navy text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
+          >
+            {saving ? 'Saving Settings...' : 'Save All Website Settings'}
+          </button>
+        </div>
+      </div>
     </form>
   );
 }

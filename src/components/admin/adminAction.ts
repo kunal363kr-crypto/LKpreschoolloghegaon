@@ -8,7 +8,7 @@ export async function runAdminWrite(
   const user = auth.currentUser;
   if (!user || !user.emailVerified) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    notify('Please click "Connect Google Account" at the top of the dashboard to save changes.');
+    notify('Please sign in with Google or your verified Admin Email & Password to save changes.');
     return false;
   }
 
@@ -22,7 +22,7 @@ export async function runAdminWrite(
     const raw = err instanceof Error ? err.message : '';
     if (raw.includes('Missing or insufficient permissions')) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      notify('Permission denied. Sign in with an authorized Google admin account to save changes.');
+      notify('Permission denied. Sign in with an authorized Google account or verified admin email to save changes.');
     } else {
       notify('Could not save changes right now. Please try again.');
     }

@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import type { PageRoute, PublicSiteData } from '../../types/school';
-import { CENTRE_HEAD_INFO, PRINCIPAL_INFO, SCHOOL_IMAGES } from '../../data/defaults';
+import { SCHOOL_IMAGES } from '../../data/defaults';
+import { resolveLeadership } from '../../utils/trustees';
 import { SafeImage } from '../SafeImage';
 import { LotusSectionDivider } from '../IndianMotifs';
 
@@ -11,42 +12,11 @@ interface AboutPageProps {
 
 export function AboutPage({ data, onNavigate }: AboutPageProps) {
   const { profile, settings, teachers } = data;
-  const principalVisible = settings?.showPrincipal !== false;
-  const principalRecord = teachers.find((t) => t.role.toLowerCase().includes('principal'));
-  const displayPrincipal = principalVisible
-    ? principalRecord
-      ? {
-          name: principalRecord.name,
-          role: principalRecord.role,
-          photoUrl: principalRecord.photoUrl || PRINCIPAL_INFO.photoUrl,
-          bio:
-            principalRecord.bio ||
-            'Leads daily classroom routines, activity-based learning, celebrations, and warm parent coordination at London Kids Preschool, Lohegaon.',
-        }
-      : {
-          ...PRINCIPAL_INFO,
-          bio: 'Leads daily classroom routines, activity-based learning, celebrations, and warm parent coordination at London Kids Preschool, Lohegaon.',
-        }
-    : null;
-  const trusteeRecords = teachers.filter((t) => {
-    const role = t.role.toLowerCase();
-    return role.includes('trustee') || role.includes('centre head') || role.includes('center head');
-  });
-  const primaryTrusteeRecord = trusteeRecords[0];
-  const extraTrustees = trusteeRecords.slice(1);
-  const displayCentreHead = primaryTrusteeRecord
-    ? {
-        name: primaryTrusteeRecord.name,
-        role: primaryTrusteeRecord.role.toLowerCase().includes('head') ? 'Trustee' : primaryTrusteeRecord.role,
-        photoUrl: primaryTrusteeRecord.photoUrl || CENTRE_HEAD_INFO.photoUrl,
-        bio: primaryTrusteeRecord.bio || profile.centreHeadMessage,
-      }
-    : {
-        ...CENTRE_HEAD_INFO,
-        name: profile.centreHead || CENTRE_HEAD_INFO.name,
-        role: 'Trustee',
-        bio: profile.centreHeadMessage,
-      };
+  const {
+    displayPrincipal,
+    primaryTrustee: displayCentreHead,
+    extraTrustees,
+  } = resolveLeadership(teachers, profile, settings?.showPrincipal !== false);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 space-y-16">
@@ -184,47 +154,64 @@ export function AboutPage({ data, onNavigate }: AboutPageProps) {
           </div>
         </div>
 
-        {/* Additional Trustees Added via Admin Panel */}
-        {extraTrustees.map((trustee) => (
-          <div
-            key={trustee.id}
-            className="pt-10 border-t border-lk-lavender/50 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-          >
-            <figure className="lg:col-span-4 rounded-t-[60px] rounded-b-2xl overflow-hidden border-4 border-white shadow-xs bg-white max-w-xs mx-auto w-full">
-              <div className="aspect-[4/5] w-full overflow-hidden bg-lk-lavender-soft flex items-center justify-center">
-                {trustee.photoUrl ? (
-                  <SafeImage
-                    src={trustee.photoUrl}
-                    alt={`${trustee.name}, ${trustee.role} at London Kids Preschool, Lohegaon`}
-                    className="w-full h-full object-cover object-top"
-                  />
-                ) : (
-                  <span className="font-display text-5xl font-bold text-lk-lavender-deep/70">
-                    {trustee.name.slice(0, 1).toUpperCase()}
-                  </span>
-                )}
-              </div>
-              <figcaption className="px-4 py-3 text-center bg-white border-t border-lk-lavender/40">
-                <p className="font-display text-base font-bold text-school-navy">{trustee.name}</p>
-                <p className="text-xs font-semibold text-lk-lavender-deep">{trustee.role} · London Kids Lohegaon</p>
-              </figcaption>
-            </figure>
-            <div className="lg:col-span-8 space-y-3">
-              <p className="text-sm font-semibold text-lk-lavender-deep">{trustee.role}</p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-school-navy">
-                {trustee.name}
-              </h2>
-              {(trustee.qualification || trustee.experience) && (
-                <p className="text-xs font-semibold text-school-navy/65">
-                  {[trustee.qualification, trustee.experience].filter(Boolean).join(' · ')}
-                </p>
-              )}
-              {trustee.bio && (
-                <p className="text-base text-school-navy/85 leading-relaxed">{trustee.bio}</p>
-              )}
+        {/* Additional Trustees Grid */}
+        {extraTrustees.length > 0 && (
+          <div className="pt-10 border-t border-lk-lavender/50 space-y-6">
+            <div className="text-center">
+              <p className="text-sm font-semibold text-lk-lavender-deep">Board of Trustees</p>
+              <h3 className="font-display text-2xl sm:text-3xl font-bold text-school-navy mt-1">
+                Our Trustees
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {extraTrustees.map((trustee) => (
+                <figure
+                  key={trustee.id}
+                  className="rounded-t-[56px] rounded-b-3xl overflow-hidden border-4 border-white shadow-xs bg-white flex flex-col h-full"
+                >
+                  <div className="aspect-[4/5] w-full overflow-hidden bg-lk-lavender-soft flex items-center justify-center">
+                    {(() => {
+                      const avatarFallback = (
+                        <div className="flex flex-col items-center justify-center gap-2 text-center px-4">
+                          <span className="w-20 h-20 rounded-full bg-white/85 border-2 border-lk-lavender/50 flex items-center justify-center font-display text-4xl font-bold text-lk-lavender-deep">
+                            {(trustee.name || 'T').slice(0, 1).toUpperCase()}
+                          </span>
+                          <span className="text-xs font-semibold text-school-navy/55">
+                            {trustee.role}
+                          </span>
+                        </div>
+                      );
+                      return trustee.photoUrl ? (
+                        <SafeImage
+                          src={trustee.photoUrl}
+                          alt={`${trustee.name}, ${trustee.role} at London Kids Preschool, Lohegaon`}
+                          className="w-full h-full object-cover object-top"
+                          fallback={avatarFallback}
+                        />
+                      ) : (
+                        avatarFallback
+                      );
+                    })()}
+                  </div>
+                  <figcaption className="p-4 text-center bg-white border-t border-lk-lavender/40 mt-auto space-y-1">
+                    <p className="font-display text-base font-bold text-school-navy">{trustee.name}</p>
+                    <p className="text-xs font-semibold text-lk-lavender-deep">{trustee.role}</p>
+                    {(trustee.qualification || trustee.experience) && (
+                      <p className="text-[11px] text-school-navy/65">
+                        {[trustee.qualification, trustee.experience].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    {trustee.bio && (
+                      <p className="text-xs text-school-navy/75 leading-relaxed line-clamp-2 pt-0.5">
+                        {trustee.bio}
+                      </p>
+                    )}
+                  </figcaption>
+                </figure>
+              ))}
             </div>
           </div>
-        ))}
+        )}
       </section>
     </div>
   );

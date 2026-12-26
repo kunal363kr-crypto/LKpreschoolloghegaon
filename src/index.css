@@ -7,7 +7,7 @@
   --font-sans: "Nunito Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Modern Indian School Heritage + Happy Learning Palette */
+  /* Default Palette: Royal Navy & Gold */
   --color-lk-yellow: #FFB703;
   --color-lk-yellow-soft: #FFF6DA;
   --color-lk-yellow-deep: #9A5200;
@@ -35,7 +35,6 @@
   --color-lk-cream-deep: #F5EBD4;
   --color-lk-border: #E5D9BE;
 
-  /* Rich Academic Royal Navy for Top Bar, Headers, Footer & Admin */
   --color-school-navy: #16304F;
   --color-school-navy-deep: #0F223A;
   --color-school-sky: #E5F4FE;
@@ -50,24 +49,137 @@
   --color-school-mint-accent: #14532D;
 }
 
+/* Dynamic Theme Tokens (default = navy) */
+:root,
+html[data-theme="navy"] {
+  --lk-btn-start: #FFCA3A;
+  --lk-btn-end: #FFB703;
+  --lk-btn-ink: #16304F;
+  --lk-scroll-gradient: linear-gradient(90deg, #FFB703 0%, #F4722B 25%, #F06292 50%, #7E65D6 75%, #3AA9E8 100%);
+  --lk-dark-canvas: #0B1726;
+  --lk-dark-header: #0F223A;
+  --lk-dark-surface: #13263E;
+  --lk-dark-surface-deep: #102136;
+  --lk-dark-border: #244061;
+  --lk-dark-input: #0F223A;
+  --lk-dark-input-border: #2D4D73;
+  --lk-jaali-dot: rgba(255, 209, 92, 0.14);
+}
+
+/* Theme 2: Heritage Maroon & Gold */
+html[data-theme="maroon"] {
+  --color-school-navy: #5B1B2E;
+  --color-school-navy-deep: #3F101E;
+  --color-lk-cream: #FDF8F0;
+  --color-lk-cream-deep: #F3E7D3;
+  --color-lk-border: #E2CEB4;
+  --color-lk-yellow: #E5A932;
+  --color-lk-yellow-soft: #FCF2DB;
+  --color-lk-saffron: #C2410C;
+  --lk-btn-start: #F5BE4F;
+  --lk-btn-end: #DDA02D;
+  --lk-btn-ink: #3F101E;
+  --lk-scroll-gradient: linear-gradient(90deg, #DDA02D 0%, #C2410C 28%, #9D174D 55%, #5B1B2E 80%, #E5A932 100%);
+  --lk-dark-canvas: #1A0A10;
+  --lk-dark-header: #240E16;
+  --lk-dark-surface: #2B121B;
+  --lk-dark-surface-deep: #210C14;
+  --lk-dark-border: #4D2433;
+  --lk-dark-input: #230E16;
+  --lk-dark-input-border: #5E2E3F;
+  --lk-jaali-dot: rgba(245, 190, 79, 0.17);
+}
+
+/* Theme 3: Playful Sky & Sunshine */
+html[data-theme="sky"] {
+  --color-school-navy: #0E4D7B;
+  --color-school-navy-deep: #083457;
+  --color-lk-cream: #F4FBFF;
+  --color-lk-cream-deep: #E1F3FE;
+  --color-lk-border: #C3E2F7;
+  --color-lk-yellow: #FFC107;
+  --color-lk-yellow-soft: #FFF7D6;
+  --color-lk-saffron: #0284C7;
+  --lk-btn-start: #FFD447;
+  --lk-btn-end: #FFC107;
+  --lk-btn-ink: #083457;
+  --lk-scroll-gradient: linear-gradient(90deg, #FFC107 0%, #38BDF8 28%, #0E4D7B 56%, #34D399 80%, #F472B6 100%);
+  --lk-dark-canvas: #061826;
+  --lk-dark-header: #092033;
+  --lk-dark-surface: #0D2A42;
+  --lk-dark-surface-deep: #081F31;
+  --lk-dark-border: #1C4A70;
+  --lk-dark-input: #092033;
+  --lk-dark-input-border: #255A85;
+  --lk-jaali-dot: rgba(112, 197, 242, 0.18);
+}
+
+/* Theme 4: Forest Green & Warm Ivory */
+html[data-theme="forest"] {
+  --color-school-navy: #1A4331;
+  --color-school-navy-deep: #102B1F;
+  --color-lk-cream: #FAF9F2;
+  --color-lk-cream-deep: #ECEBD9;
+  --color-lk-border: #D4D7BE;
+  --color-lk-yellow: #EAB308;
+  --color-lk-yellow-soft: #FEF6D4;
+  --color-lk-saffron: #C96F1E;
+  --lk-btn-start: #FACC15;
+  --lk-btn-end: #D99B06;
+  --lk-btn-ink: #102B1F;
+  --lk-scroll-gradient: linear-gradient(90deg, #EAB308 0%, #65A30D 28%, #1A4331 55%, #0D9488 80%, #C96F1E 100%);
+  --lk-dark-canvas: #091711;
+  --lk-dark-header: #0E231A;
+  --lk-dark-surface: #132C21;
+  --lk-dark-surface-deep: #0C1F17;
+  --lk-dark-border: #264D3B;
+  --lk-dark-input: #0E231A;
+  --lk-dark-input-border: #31614B;
+  --lk-jaali-dot: rgba(234, 179, 8, 0.16);
+}
+
+/* Theme 5: Royal Plum & Coral Pastel */
+html[data-theme="plum"] {
+  --color-school-navy: #422057;
+  --color-school-navy-deep: #2D143D;
+  --color-lk-cream: #FCF7FA;
+  --color-lk-cream-deep: #F4E8F1;
+  --color-lk-border: #E2CDE0;
+  --color-lk-yellow: #FBBF24;
+  --color-lk-yellow-soft: #FEF5DA;
+  --color-lk-saffron: #DB2777;
+  --lk-btn-start: #FFAB91;
+  --lk-btn-end: #F472B6;
+  --lk-btn-ink: #2D143D;
+  --lk-scroll-gradient: linear-gradient(90deg, #FF9B85 0%, #F472B6 28%, #A855F7 55%, #422057 80%, #FBBF24 100%);
+  --lk-dark-canvas: #160A1E;
+  --lk-dark-header: #1F0F2B;
+  --lk-dark-surface: #271336;
+  --lk-dark-surface-deep: #1A0C24;
+  --lk-dark-border: #482861;
+  --lk-dark-input: #1F0F2B;
+  --lk-dark-input-border: #593378;
+  --lk-jaali-dot: rgba(244, 114, 182, 0.16);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    color: #16304F;
-    background-color: #FFFBF2;
+    color: var(--color-school-navy);
+    background-color: var(--color-lk-cream);
     transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   body {
-    background-color: #FFFBF2;
-    color: #16304F;
+    background-color: var(--color-lk-cream);
+    color: var(--color-school-navy);
     transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   html.dark,
   html.dark body {
-    background-color: #0B1726;
+    background-color: var(--lk-dark-canvas);
     color: #F5F1E8;
   }
 
@@ -116,31 +228,31 @@
   animation: lk-soft-pulse 2.2s ease-in-out infinite;
 }
 
-/* Clean flat-modern school button & quick-action icon styles (no bulging) */
+/* Clean flat-modern school button & quick-action icon styles (theme-aware) */
 .school-btn-gold {
-  background: linear-gradient(180deg, #FFCA3A 0%, #FFB703 100%);
-  color: #16304F;
-  box-shadow: 0 2px 8px rgba(22, 48, 79, 0.14);
+  background: linear-gradient(180deg, var(--lk-btn-start) 0%, var(--lk-btn-end) 100%);
+  color: var(--lk-btn-ink);
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.16);
   transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
 .school-btn-gold:hover {
   transform: translateY(-1px);
-  filter: brightness(1.03);
-  box-shadow: 0 4px 12px rgba(22, 48, 79, 0.18);
+  filter: brightness(1.04);
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.22);
 }
 .school-btn-gold:active {
   transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(22, 48, 79, 0.12);
+  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.12);
 }
 
 .fab-flat {
-  box-shadow: 0 2px 10px rgba(22, 48, 79, 0.18);
+  box-shadow: 0 2px 10px rgba(16, 24, 40, 0.2);
   transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
 }
 .fab-flat:hover {
   transform: translateY(-2px);
-  filter: brightness(1.05);
-  box-shadow: 0 4px 14px rgba(22, 48, 79, 0.24);
+  filter: brightness(1.06);
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.26);
 }
 .fab-flat:active {
   transform: translateY(0);
@@ -159,10 +271,10 @@
 }
 
 .fab-flat-top {
-  background-color: #FFB703;
+  background-color: var(--lk-btn-end);
 }
 
-/* Subtle warm Indian dot-rangoli texture for hero & special sections */
+/* Subtle warm Indian dot-rangoli texture */
 .bg-pastel-rangoli {
   background-image: radial-gradient(rgba(255, 183, 3, 0.22) 1.5px, transparent 1.5px),
     radial-gradient(rgba(58, 169, 232, 0.18) 1.5px, transparent 1.5px);
@@ -170,42 +282,49 @@
   background-position: 0 0, 14px 14px;
 }
 
-/* Subtle dark navy heritage jaali/dot pattern */
+/* Theme-aware heritage jaali/dot hero & footer pattern */
 .bg-navy-school {
-  background-color: #16304F;
-  background-image: radial-gradient(rgba(255, 209, 92, 0.14) 1px, transparent 1px),
+  background-color: var(--color-school-navy);
+  background-image: radial-gradient(var(--lk-jaali-dot) 1.1px, transparent 1.1px),
     radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
   background-size: 26px 26px;
   background-position: 0 0, 13px 13px;
+  transition: background-color 0.28s ease;
 }
 
-/* Scroll progress bar rainbow track */
+/* Scroll progress bar track (theme-aware) */
 .lk-scroll-bar {
-  background: linear-gradient(90deg, #FFB703 0%, #F4722B 25%, #F06292 50%, #7E65D6 75%, #3AA9E8 100%);
+  background: var(--lk-scroll-gradient);
 }
 
-/* Cohesive Midnight Navy Dark Mode overrides across all public pages */
+/* Wave divider blends seamlessly with the active theme canvas in both light and dark modes */
+html svg path[fill="#FFFBF2"] {
+  fill: var(--color-lk-cream);
+  transition: fill 0.25s ease;
+}
+
+/* Cohesive Theme-Aware Dark Mode overrides across all public pages */
 html.dark header {
-  background-color: #0F223A;
-  border-color: #244061;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
+  background-color: var(--lk-dark-header);
+  border-color: var(--lk-dark-border);
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.38);
 }
 
 html.dark .bg-lk-cream {
-  background-color: #0B1726;
+  background-color: var(--lk-dark-canvas);
 }
 
 html.dark .bg-lk-cream-deep {
-  background-color: #102136;
+  background-color: var(--lk-dark-surface-deep);
 }
 
 html.dark .bg-white {
-  background-color: #13263E;
+  background-color: var(--lk-dark-surface);
 }
 
 html.dark .bg-white\/95,
 html.dark .bg-white\/98 {
-  background-color: rgba(19, 38, 62, 0.96);
+  background-color: color-mix(in srgb, var(--lk-dark-surface) 96%, transparent);
 }
 
 html.dark .bg-lk-yellow-soft,
@@ -238,7 +357,7 @@ html.dark .bg-lk-saffron-soft {
 }
 
 html.dark .lk-play-band {
-  background: linear-gradient(120deg, #1E1730 0%, #102136 50%, #162442 100%);
+  background: linear-gradient(120deg, var(--lk-dark-surface) 0%, var(--lk-dark-canvas) 50%, var(--lk-dark-surface-deep) 100%);
 }
 
 html.dark .text-school-navy {
@@ -285,37 +404,40 @@ html.dark .text-lk-mint-deep {
 }
 
 html.dark .text-lk-saffron {
-  color: #FF9F66;
+  color: #FFB07C;
 }
 
 html.dark .border-lk-border {
-  border-color: #294669;
+  border-color: var(--lk-dark-border);
 }
 
 html.dark .border-white {
-  border-color: #244061;
+  border-color: var(--lk-dark-border);
 }
 
-/* Keep crisp dark ink inside bright yellow/gold filled surfaces */
+/* Keep crisp dark ink inside bright yellow/gold/coral filled surfaces */
 html.dark .school-btn-gold,
-html.dark .bg-lk-yellow,
-html.dark .bg-lk-sky,
 html.dark .fab-flat-top {
+  color: var(--lk-btn-ink);
+}
+
+html.dark .bg-lk-yellow,
+html.dark .bg-lk-sky {
   color: #0F223A;
 }
 
-/* Wave divider adapts seamlessly in dark mode */
+/* Wave divider adapts seamlessly to active dark theme */
 html.dark svg path[fill="#FFFBF2"] {
-  fill: #0B1726;
+  fill: var(--lk-dark-canvas);
 }
 
 /* Ensure readable inputs & selects in dark mode */
 html.dark input,
 html.dark textarea,
 html.dark select {
-  background-color: #0F223A;
+  background-color: var(--lk-dark-input);
   color: #F5F1E8;
-  border-color: #2D4D73;
+  border-color: var(--lk-dark-input-border);
 }
 
 html.dark input::placeholder,
@@ -323,9 +445,67 @@ html.dark textarea::placeholder {
   color: #829AB1;
 }
 
+/* Lightweight scroll reveal transitions */
+.lk-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.lk-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Crisp print-to-PDF support for School Prospectus & Academic Calendar */
+@media print {
+  body.lk-printing-prospectus > *:not(#root),
+  body.lk-printing-prospectus #root > *:not(.lk-prospectus-overlay) {
+    display: none !important;
+  }
+
+  body.lk-printing-prospectus .lk-prospectus-overlay {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  body.lk-printing-prospectus .lk-prospectus-overlay > div {
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  body.lk-printing-prospectus #lk-prospectus-sheet {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  body.lk-printing-calendar header,
+  body.lk-printing-calendar footer,
+  body.lk-printing-calendar nav[aria-label="Mobile quick actions"],
+  body.lk-printing-calendar div[aria-label="Quick contact and scroll actions"],
+  body.lk-printing-calendar [role="tablist"],
+  body.lk-printing-calendar .bg-school-navy-deep {
+    display: none !important;
+  }
+
+  .lk-no-print {
+    display: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .lk-reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

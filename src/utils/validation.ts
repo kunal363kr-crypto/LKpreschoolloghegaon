@@ -48,6 +48,31 @@ export function sanitizeExternalUrl(raw: string | undefined | null): string {
   }
 }
 
+export function normalizeAssetUrl(raw: string | undefined | null, kind: 'image' | 'pdf' | 'video'): string {
+  const safe = sanitizeExternalUrl(raw);
+  if (!safe || safe.startsWith('/')) return safe;
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'drive.google.com') {
+      const fileMatch = parsed.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]{10,})/);
+      const idParam = parsed.searchParams.get('id');
+      const fileId = fileMatch?.[1] || (idParam && /^[A-Za-z0-9_-]{10,}$/.test(idParam) ? idParam : '');
+      if (fileId) {
+        if (kind === 'image') {
+          return `https://lh3.googleusercontent.com/d/${fileId}`;
+        }
+        if (kind === 'pdf') {
+          return `https://drive.google.com/uc?export=download&id=${fileId}`;
+        }
+      }
+    }
+    return safe;
+  } catch {
+    return safe;
+  }
+}
+
 export function isValidImageUploadFile(file: { type: string; size: number }, maxBytes = 5 * 1024 * 1024): string | null {
   const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'];
   if (!allowed.includes(file.type)) {

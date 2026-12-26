@@ -30,8 +30,7 @@ service cloud.firestore {
     function isAdmin() {
       return isVerifiedEmail() && (
         request.auth.token.email == 'kunal363kr@gmail.com' ||
-        request.auth.token.email == 'vikasmogadpalli@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        request.auth.token.email == 'vikasmogadpalli@gmail.com'
       );
     }
 
@@ -178,7 +177,14 @@ service cloud.firestore {
       d.keys().hasOnly([
         'siteTitle', 'metaDescription', 'footerNote',
         'showTestimonials', 'showGallery', 'showHolidays',
-        'showPrincipal', 'heroBannerEnabled', 'updatedAt'
+        'showPrincipal', 'heroBannerEnabled',
+        'defaultTheme', 'defaultLanguage',
+        'showProspectusButton', 'showBookVisitButton',
+        'showLanguageSwitcher', 'showThemeSwitcher',
+        'showDarkModeToggle', 'showWelcomeSplash',
+        'showPrintableCalendar', 'showVideosSection',
+        'showReviewsSection', 'showCampusMapSection',
+        'showFaqSection', 'visitSlots', 'updatedAt'
       ]) &&
       reqStr(d, 'siteTitle', 2, 120) &&
       optStr(d, 'metaDescription', 300) &&
@@ -188,6 +194,97 @@ service cloud.firestore {
       optBool(d, 'showHolidays') &&
       optBool(d, 'showPrincipal') &&
       optBool(d, 'heroBannerEnabled') &&
+      (!('defaultTheme' in d) || d.defaultTheme in ['navy', 'maroon', 'sky', 'forest', 'plum']) &&
+      (!('defaultLanguage' in d) || d.defaultLanguage in ['en', 'hi', 'mr']) &&
+      optBool(d, 'showProspectusButton') &&
+      optBool(d, 'showBookVisitButton') &&
+      optBool(d, 'showLanguageSwitcher') &&
+      optBool(d, 'showThemeSwitcher') &&
+      optBool(d, 'showDarkModeToggle') &&
+      optBool(d, 'showWelcomeSplash') &&
+      optBool(d, 'showPrintableCalendar') &&
+      optBool(d, 'showVideosSection') &&
+      optBool(d, 'showReviewsSection') &&
+      optBool(d, 'showCampusMapSection') &&
+      optBool(d, 'showFaqSection') &&
+      optStr(d, 'visitSlots', 200) &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidProspectusSettings(d) {
+      return d.keys().hasAll(['enabled', 'heading']) &&
+      d.keys().hasOnly([
+        'enabled', 'heading', 'tagline', 'note', 'qrLabel', 'externalPdfUrl',
+        'showLeadership', 'showFacilities', 'showDocuments', 'showSteps',
+        'showQrCode', 'updatedAt'
+      ]) &&
+      d.enabled is bool &&
+      reqStr(d, 'heading', 2, 120) &&
+      optStr(d, 'tagline', 200) &&
+      optStr(d, 'note', 500) &&
+      optStr(d, 'qrLabel', 80) &&
+      optStr(d, 'externalPdfUrl', 700) &&
+      optBool(d, 'showLeadership') &&
+      optBool(d, 'showFacilities') &&
+      optBool(d, 'showDocuments') &&
+      optBool(d, 'showSteps') &&
+      optBool(d, 'showQrCode') &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isInitCounter(d, key) {
+      return (key in d) && d[key] is int && d[key] >= 0 && d[key] <= 1;
+    }
+
+    function isValidAnalyticsInc(key) {
+      return !(key in request.resource.data.diff(resource.data).affectedKeys()) ||
+        (incoming()[key] is int && incoming()[key] == existing()[key] + 1);
+    }
+
+    function isValidDailyAnalyticsCreate(docId, d) {
+      return docId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+      d.keys().hasAll([
+        'date', 'pageViews', 'prospectusOpens', 'prospectusPrints',
+        'visitModalOpens', 'whatsappClicks', 'callClicks', 'mapClicks',
+        'enquirySubmits'
+      ]) &&
+      d.keys().hasOnly([
+        'date', 'pageViews', 'prospectusOpens', 'prospectusPrints',
+        'visitModalOpens', 'whatsappClicks', 'callClicks', 'mapClicks',
+        'enquirySubmits', 'updatedAt'
+      ]) &&
+      d.date == docId &&
+      isInitCounter(d, 'pageViews') &&
+      isInitCounter(d, 'prospectusOpens') &&
+      isInitCounter(d, 'prospectusPrints') &&
+      isInitCounter(d, 'visitModalOpens') &&
+      isInitCounter(d, 'whatsappClicks') &&
+      isInitCounter(d, 'callClicks') &&
+      isInitCounter(d, 'mapClicks') &&
+      isInitCounter(d, 'enquirySubmits') &&
+      optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidDailyAnalyticsUpdate(d) {
+      return d.keys().hasOnly([
+        'date', 'pageViews', 'prospectusOpens', 'prospectusPrints',
+        'visitModalOpens', 'whatsappClicks', 'callClicks', 'mapClicks',
+        'enquirySubmits', 'updatedAt'
+      ]) &&
+      d.date == existing().date &&
+      d.diff(existing()).affectedKeys().hasOnly([
+        'pageViews', 'prospectusOpens', 'prospectusPrints',
+        'visitModalOpens', 'whatsappClicks', 'callClicks', 'mapClicks',
+        'enquirySubmits', 'updatedAt'
+      ]) &&
+      isValidAnalyticsInc('pageViews') &&
+      isValidAnalyticsInc('prospectusOpens') &&
+      isValidAnalyticsInc('prospectusPrints') &&
+      isValidAnalyticsInc('visitModalOpens') &&
+      isValidAnalyticsInc('whatsappClicks') &&
+      isValidAnalyticsInc('callClicks') &&
+      isValidAnalyticsInc('mapClicks') &&
+      isValidAnalyticsInc('enquirySubmits') &&
       optStr(d, 'updatedAt', 40);
     }
 
@@ -523,10 +620,51 @@ service cloud.firestore {
     }
 
     match /admins/{uid} {
-      allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow get: if isValidId(uid) && isAdmin();
       allow list: if isAdmin();
       allow create, update: if isValidId(uid) && isValidAdminProfile(incoming()) && isAdmin();
       allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /prospectus_settings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isValidId(docId) && isValidProspectusSettings(incoming()) && isAdmin();
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /site_analytics/{docId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(docId) && isValidDailyAnalyticsCreate(docId, incoming());
+      allow update: if isValidId(docId) && isValidDailyAnalyticsUpdate(incoming());
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    function isValidSchoolMedia(d) {
+      return d.keys().hasAll(['mimeType', 'dataBase64', 'folder', 'uploadedBy', 'createdAt']) &&
+        d.keys().hasOnly(['mimeType', 'dataBase64', 'folder', 'uploadedBy', 'width', 'height', 'createdAt']) &&
+        d.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+        d.dataBase64 is string && d.dataBase64.size() >= 16 && d.dataBase64.size() <= 350000 &&
+        d.folder in [
+          'school-logo',
+          'school-banners',
+          'school-gallery',
+          'event-images',
+          'notice-attachments',
+          'admission-brochures',
+          'teachers'
+        ] &&
+        reqStr(d, 'uploadedBy', 1, 128) &&
+        optNum(d, 'width') &&
+        optNum(d, 'height') &&
+        reqStr(d, 'createdAt', 10, 40);
+    }
+
+    match /school_media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if isAdmin();
+      allow create, update: if isValidId(mediaId) && isValidSchoolMedia(incoming()) && isAdmin();
+      allow delete: if isValidId(mediaId) && isAdmin();
     }
   }
 }

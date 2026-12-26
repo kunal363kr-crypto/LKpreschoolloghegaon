@@ -55,7 +55,7 @@ export function PrivacyPolicyPage({ data, onNavigate }: PrivacyPolicyPageProps) 
       number: '6',
       title: 'Your Privacy Choices & Data Requests',
       body: [
-        'Parents and guardians may request access to, correction of, or deletion of their submitted admission enquiry or contact message at any time by contacting Trustee Vikas Mogadpalli.',
+        'Parents and guardians may request access to, correction of, or deletion of their submitted admission enquiry or contact message at any time by contacting Main Trustee Vikas Mogadpalli.',
       ],
     },
     {

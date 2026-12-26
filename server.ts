@@ -1,6 +1,7 @@
 import express from 'express';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
@@ -29,6 +30,43 @@ const adminSessions = new Map<string, AdminSessionRecord>();
 const authAttempts = new Map<string, { count: number; resetAt: number }>();
 const MAX_AUTH_ATTEMPTS = 12;
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
+
+interface CachedMediaEntry {
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+  buffer: Buffer;
+}
+
+const ALLOWED_MEDIA_MIME_TYPES = new Set<CachedMediaEntry['mimeType']>([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
+const MEDIA_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+const MAX_MEDIA_BYTES = 300 * 1024;
+const MAX_MEDIA_CACHE_ENTRIES = 80;
+const mediaCache = new Map<string, CachedMediaEntry>();
+
+let firebaseProjectConfig: { projectId: string; firestoreDatabaseId: string } | null = null;
+function getFirebaseProjectConfig(): { projectId: string; firestoreDatabaseId: string } | null {
+  if (firebaseProjectConfig) return firebaseProjectConfig;
+  try {
+    const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
+    const raw = JSON.parse(fs.readFileSync(configPath, 'utf8')) as {
+      projectId?: string;
+      firestoreDatabaseId?: string;
+    };
+    if (raw.projectId && raw.firestoreDatabaseId) {
+      firebaseProjectConfig = {
+        projectId: raw.projectId,
+        firestoreDatabaseId: raw.firestoreDatabaseId,
+      };
+      return firebaseProjectConfig;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 function checkRateLimit(clientKey: string): boolean {
   const now = Date.now();
@@ -92,6 +130,76 @@ async function startServer() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
+  });
+
+  // Serves compact school images stored in Firestore school_media with strict ID/MIME validation and immutable caching.
+  app.get('/api/media/:mediaId', async (req, res) => {
+    const mediaId = String(req.params.mediaId || '').trim();
+    if (!MEDIA_ID_RE.test(mediaId)) {
+      res.status(400).send('Invalid media ID');
+      return;
+    }
+
+    const cached = mediaCache.get(mediaId);
+    if (cached) {
+      res.setHeader('Content-Type', cached.mimeType);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.send(cached.buffer);
+      return;
+    }
+
+    const cfg = getFirebaseProjectConfig();
+    if (!cfg) {
+      res.status(503).send('Media service unavailable');
+      return;
+    }
+
+    try {
+      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/${encodeURIComponent(cfg.firestoreDatabaseId)}/documents/school_media/${encodeURIComponent(mediaId)}`;
+      const upstream = await fetch(firestoreUrl);
+      if (upstream.status === 404) {
+        res.status(404).send('Image not found');
+        return;
+      }
+      if (!upstream.ok) {
+        res.status(502).send('Could not load image');
+        return;
+      }
+
+      const json = (await upstream.json()) as {
+        fields?: {
+          mimeType?: { stringValue?: string };
+          dataBase64?: { stringValue?: string };
+        };
+      };
+      const rawMime = json.fields?.mimeType?.stringValue || '';
+      const rawBase64 = json.fields?.dataBase64?.stringValue || '';
+
+      if (!ALLOWED_MEDIA_MIME_TYPES.has(rawMime as CachedMediaEntry['mimeType']) || !rawBase64) {
+        res.status(404).send('Image not found');
+        return;
+      }
+
+      const buffer = Buffer.from(rawBase64, 'base64');
+      if (buffer.length === 0 || buffer.length > MAX_MEDIA_BYTES) {
+        res.status(415).send('Unsupported media payload');
+        return;
+      }
+
+      if (mediaCache.size >= MAX_MEDIA_CACHE_ENTRIES) {
+        const oldestKey = mediaCache.keys().next().value;
+        if (oldestKey) mediaCache.delete(oldestKey);
+      }
+      mediaCache.set(mediaId, { mimeType: rawMime as CachedMediaEntry['mimeType'], buffer });
+
+      res.setHeader('Content-Type', rawMime);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.send(buffer);
+    } catch {
+      res.status(502).send('Could not load image');
+    }
   });
 
   // Admin ID & Password Authentication (Bearer token held strictly in browser memory)

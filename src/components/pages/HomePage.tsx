@@ -25,18 +25,26 @@ import {
   Check,
   Navigation,
   Quote,
+  Download,
+  CalendarDays,
 } from 'lucide-react';
 import type { ClassProgram, PageRoute, PublicSiteData } from '../../types/school';
-import { CENTRE_HEAD_INFO, PRINCIPAL_INFO, SCHOOL_IMAGES, SCHOOL_VIDEOS, VERIFIED_LISTINGS } from '../../data/defaults';
+import { SCHOOL_IMAGES, SCHOOL_VIDEOS, VERIFIED_LISTINGS } from '../../data/defaults';
+import { resolveLeadership } from '../../utils/trustees';
+import { useLanguage } from '../../data/i18n';
 import { SafeImage } from '../SafeImage';
 import { FestiveToranStrip, LotusSectionDivider, PastelWaveDivider } from '../IndianMotifs';
 import { ParentFaqSection } from '../ParentFaqSection';
+import { AnimatedStatNumber, RevealOnScroll } from '../MotionPrimitives';
 import { buildWhatsAppLink } from '../../utils/validation';
 import { filterPublishedEvents, formatReadableDate, isNoticeVisiblePublicly, sortNoticesForDisplay } from '../../utils/calendar';
+import { trackSiteEvent } from '../../services/schoolService';
 
 interface HomePageProps {
   data: PublicSiteData;
   onNavigate: (route: PageRoute, options?: { classFilter?: string }) => void;
+  onOpenProspectus?: () => void;
+  onOpenBookVisit?: () => void;
 }
 
 const CLASS_PALETTE = [
@@ -109,38 +117,17 @@ const PLAY_ACTIVITIES = [
   { label: 'Outdoor Play', icon: Trees, color: 'text-lk-mint-deep bg-white border-lk-mint/90' },
 ];
 
-export function HomePage({ data, onNavigate }: HomePageProps) {
+export function HomePage({ data, onNavigate, onOpenProspectus, onOpenBookVisit }: HomePageProps) {
   const [copiedAddress, setCopiedAddress] = useState(false);
+  const { t } = useLanguage();
 
   const { profile, settings, heroBanner, classes, facilities, teachers, gallery, testimonials, events, notices, admissionSettings } = data;
   const principalVisible = settings?.showPrincipal !== false;
-  const principalRecord = teachers.find((t) => t.role.toLowerCase().includes('principal'));
-  const displayPrincipal = principalVisible
-    ? principalRecord
-      ? {
-          name: principalRecord.name,
-          role: principalRecord.role,
-          photoUrl: principalRecord.photoUrl || PRINCIPAL_INFO.photoUrl,
-        }
-      : PRINCIPAL_INFO
-    : null;
-  const trusteeRecords = teachers.filter((t) => {
-    const role = t.role.toLowerCase();
-    return role.includes('trustee') || role.includes('centre head') || role.includes('center head');
-  });
-  const primaryTrusteeRecord = trusteeRecords[0];
-  const extraTrustees = trusteeRecords.slice(1);
-  const displayCentreHead = primaryTrusteeRecord
-    ? {
-        name: primaryTrusteeRecord.name,
-        role: primaryTrusteeRecord.role.toLowerCase().includes('head') ? 'Trustee' : primaryTrusteeRecord.role,
-        photoUrl: primaryTrusteeRecord.photoUrl || CENTRE_HEAD_INFO.photoUrl,
-      }
-    : {
-        ...CENTRE_HEAD_INFO,
-        name: profile.centreHead || CENTRE_HEAD_INFO.name,
-        role: 'Trustee',
-      };
+  const {
+    displayPrincipal,
+    primaryTrustee: displayCentreHead,
+    extraTrustees,
+  } = resolveLeadership(teachers, profile, principalVisible);
 
   const whatsappUrl = buildWhatsAppLink(
     profile.whatsappNumber || profile.admissionNumber,
@@ -212,7 +199,7 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                     <div className="inline-flex items-center gap-2.5 text-xs sm:text-sm font-bold text-lk-yellow mb-3">
                       <span className="inline-block w-8 h-[3px] rounded-full bg-lk-saffron" aria-hidden="true" />
                       <span className="uppercase tracking-wider">
-                        {profile.admissionsOpenBadge || 'Admissions Open'} · Lohegaon, Pune
+                        {profile.admissionsOpenBadge || t.sections.admissionsOpen} · {t.hero.badgeSuffix}
                       </span>
                     </div>
                   )}
@@ -225,7 +212,7 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                   </h1>
 
                   <p className="font-baloo text-xl sm:text-2xl font-bold text-lk-yellow mt-3">
-                    जहाँ हर बच्चा सीखे, खेले और आगे बढ़े!
+                    {t.hero.hindiTagline}
                   </p>
 
                   <p className="mt-4 text-base sm:text-lg text-white/85 leading-relaxed max-w-xl">
@@ -238,22 +225,35 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                       onClick={() => onNavigate((heroBanner.ctaLink as PageRoute) || '/admissions')}
                       className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-extrabold whitespace-nowrap cursor-pointer school-btn-gold"
                     >
-                      {heroBanner.ctaText || 'Apply for Admission'}
+                      {t.hero.applyBtn}
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('/about')}
-                      className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white/12 border border-white/30 text-white text-sm font-bold hover:bg-white/20 transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      Explore Our School
-                    </button>
+                    {onOpenBookVisit && (
+                      <button
+                        type="button"
+                        onClick={onOpenBookVisit}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-white/15 border border-white/35 text-white text-sm font-bold hover:bg-white/25 transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <CalendarDays className="w-4 h-4 text-lk-yellow" aria-hidden="true" />
+                        {t.hero.bookVisitBtn}
+                      </button>
+                    )}
+                    {onOpenProspectus && (
+                      <button
+                        type="button"
+                        onClick={onOpenProspectus}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-xl bg-white/8 border border-white/25 text-lk-yellow text-xs sm:text-sm font-bold hover:bg-white/18 transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <Download className="w-4 h-4" aria-hidden="true" />
+                        {t.hero.prospectusBtn}
+                      </button>
+                    )}
                   </div>
 
                   <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm text-white/85 tabular-nums">
                     <span className="inline-flex items-center gap-1.5">
                       <Phone className="w-3.5 h-3.5 text-lk-yellow shrink-0" aria-hidden="true" />
-                      <span>Admission Desk:</span>
+                      <span>{t.hero.admissionDesk}</span>
                       <a href={`tel:${profile.admissionNumber.replace(/\s+/g, '')}`} className="font-bold text-white hover:text-lk-yellow">
                         {profile.admissionNumber}
                       </a>
@@ -266,7 +266,7 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                       className="inline-flex items-center gap-1.5 font-bold text-[#6EE7A0] hover:underline whitespace-nowrap"
                     >
                       <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                      WhatsApp Enquiry
+                      {t.hero.whatsappEnquiry}
                     </a>
                   </div>
                 </div>
@@ -309,29 +309,33 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <div className="rounded-2xl bg-white border border-lk-border border-t-4 border-t-lk-yellow p-4 sm:p-5 shadow-xs">
-                <p className="font-display text-xl sm:text-2xl font-extrabold text-school-navy tabular-nums">{profile.experienceYears}</p>
-                <p className="text-xs sm:text-sm font-semibold text-school-navy/70 mt-1">Operating Experience</p>
+                <p className="font-display text-xl sm:text-2xl font-extrabold text-school-navy tabular-nums">
+                  <AnimatedStatNumber value={profile.experienceYears} />
+                </p>
+                <p className="text-xs sm:text-sm font-semibold text-school-navy/70 mt-1">{t.hero.statExperience}</p>
               </div>
               <div className="rounded-2xl bg-white border border-lk-border border-t-4 border-t-lk-sky p-4 sm:p-5 shadow-xs">
-                <p className="font-display text-xl sm:text-2xl font-extrabold text-school-navy tabular-nums">{classes.length} Programs</p>
-                <p className="text-xs sm:text-sm font-semibold text-school-navy/70 mt-1">Playgroup to Senior KG</p>
+                <p className="font-display text-xl sm:text-2xl font-extrabold text-school-navy tabular-nums">
+                  <AnimatedStatNumber value={`${classes.length} Programs`} />
+                </p>
+                <p className="text-xs sm:text-sm font-semibold text-school-navy/70 mt-1">{t.hero.statPrograms}</p>
               </div>
               <div className="rounded-2xl bg-white border border-lk-border border-t-4 border-t-lk-mint p-4 sm:p-5 shadow-xs">
                 <p className="font-display text-base sm:text-2xl font-extrabold text-school-navy tabular-nums">{profile.timings}</p>
                 <p className="text-xs sm:text-sm font-semibold text-school-navy/70 mt-1">
-                  School Timings {!profile.timingsConfirmed && '(confirm)'}
+                  {t.hero.statTimings} {!profile.timingsConfirmed && '(confirm)'}
                 </p>
               </div>
               <div className="rounded-2xl bg-white border border-lk-border border-t-4 border-t-lk-pink p-4 sm:p-5 shadow-xs">
                 <p className="font-display text-lg sm:text-2xl font-extrabold text-school-navy">CCTV Campus</p>
-                <p className="text-xs sm:text-sm font-semibold text-school-navy/70 mt-1">Safe Lohegaon, Pune 411047</p>
+                <p className="text-xs sm:text-sm font-semibold text-school-navy/70 mt-1">{t.hero.statSafety}</p>
               </div>
             </div>
 
             <div className="mt-4 rounded-2xl bg-white border border-lk-border shadow-xs flex flex-col sm:flex-row sm:items-center overflow-hidden">
               <div className="bg-lk-saffron text-white px-5 py-3 text-xs font-extrabold uppercase tracking-wider shrink-0 flex items-center gap-2">
                 <FileText className="w-4 h-4" aria-hidden="true" />
-                Notice Board
+                {t.hero.noticeBoard}
               </div>
               <div className="px-5 py-3 flex-1 text-sm font-semibold text-school-navy/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
                 <p className="truncate">
@@ -344,7 +348,7 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                   onClick={() => onNavigate(visibleNotices[0] ? '/events' : '/admissions')}
                   className="text-xs font-extrabold text-lk-sky-deep hover:text-school-navy whitespace-nowrap cursor-pointer text-left sm:text-right"
                 >
-                  {visibleNotices[0] ? 'View Notice →' : 'Apply Now →'}
+                  {visibleNotices[0] ? t.hero.viewNotice : t.hero.applyNow}
                 </button>
               </div>
             </div>
@@ -378,7 +382,7 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
           <div className="lg:col-span-6">
             <div
               className={`grid grid-cols-1 gap-5 max-w-xl mx-auto lg:max-w-none ${
-                displayPrincipal || extraTrustees.length > 0 ? 'sm:grid-cols-2' : 'max-w-xs'
+                displayPrincipal ? 'sm:grid-cols-2' : 'max-w-xs'
               }`}
             >
               {displayPrincipal && (
@@ -422,41 +426,13 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                   </figcaption>
                 </figure>
               </div>
-
-              {extraTrustees.map((trustee) => (
-                <div key={trustee.id} className="relative">
-                  <div
-                    className="hidden sm:block absolute -bottom-2.5 -right-2.5 w-full h-full rounded-t-[80px] rounded-b-3xl bg-lk-lavender/45"
-                    aria-hidden="true"
-                  />
-                  <figure className="relative w-full rounded-t-[72px] sm:rounded-t-[80px] rounded-b-3xl overflow-hidden border-4 border-white shadow-sm bg-white h-full flex flex-col">
-                    <div className="aspect-[4/5] w-full bg-lk-lavender-soft overflow-hidden flex items-center justify-center">
-                      {trustee.photoUrl ? (
-                        <SafeImage
-                          src={trustee.photoUrl}
-                          alt={`${trustee.name}, ${trustee.role} at London Kids Preschool, Lohegaon`}
-                          className="w-full h-full object-cover object-top"
-                        />
-                      ) : (
-                        <span className="font-display text-5xl font-bold text-lk-lavender-deep/70">
-                          {trustee.name.slice(0, 1).toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                    <figcaption className="px-4 py-3 text-center bg-white border-t border-lk-lavender/40 mt-auto">
-                      <p className="font-display text-sm sm:text-base font-bold text-school-navy">{trustee.name}</p>
-                      <p className="text-xs font-semibold text-lk-lavender-deep">{trustee.role}</p>
-                    </figcaption>
-                  </figure>
-                </div>
-              ))}
             </div>
           </div>
 
           <div className="lg:col-span-6 space-y-5">
-            <p className="text-sm font-semibold text-lk-pink-deep">Namaste, Dear Parents · Welcome</p>
+            <p className="text-sm font-semibold text-lk-pink-deep">{t.sections.welcomeEyebrow}</p>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-school-navy leading-tight">
-              Welcome to London Kids Preschool
+              {t.sections.welcomeTitle}
             </h2>
             <p className="font-baloo text-lg font-bold text-lk-sky-deep">
               जहाँ खेल-खेल में सीखते हैं बच्चे!
@@ -472,12 +448,6 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                 </>
               )}
               <span>{displayCentreHead.role}: {displayCentreHead.name}</span>
-              {extraTrustees.map((trustee) => (
-                <span key={trustee.id} className="inline-flex items-center gap-3">
-                  <span className="text-lk-border" aria-hidden="true">·</span>
-                  <span>{trustee.role}: {trustee.name}</span>
-                </span>
-              ))}
               <span className="text-lk-border" aria-hidden="true">·</span>
               <span className="text-school-navy/75 font-medium">{profile.experienceYears} Experience · Lohegaon, Pune</span>
             </div>
@@ -487,12 +457,126 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                 onClick={() => onNavigate('/about')}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-lk-sky text-school-navy text-sm font-bold hover:bg-[#5BB9EC] transition-colors cursor-pointer"
               >
-                Read More About Us
+                {t.sections.readMoreAbout}
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
+              {onOpenProspectus && (
+                <button
+                  type="button"
+                  onClick={onOpenProspectus}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl border-2 border-lk-border bg-white text-school-navy text-sm font-bold hover:bg-lk-yellow-soft transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4 text-lk-saffron" aria-hidden="true" />
+                  {t.hero.prospectusBtn}
+                </button>
+              )}
             </div>
           </div>
         </div>
+
+        {/* Additional Trustees Grid (4 Cards) */}
+        {extraTrustees.length > 0 && (
+          <div className="mt-14 pt-10 border-t border-lk-border/70">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-7">
+              <div>
+                <p className="text-sm font-semibold text-lk-lavender-deep">Board of Trustees</p>
+                <h3 className="font-display text-2xl sm:text-3xl font-bold text-school-navy mt-1">
+                  Our Trustees
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('/about')}
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-school-navy hover:text-lk-lavender-deep cursor-pointer whitespace-nowrap"
+              >
+                View Leadership
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {extraTrustees.map((trustee, idx) => {
+                const bgTones = [
+                  'bg-lk-lavender-soft',
+                  'bg-lk-yellow-soft',
+                  'bg-lk-mint-soft',
+                  'bg-lk-pink-soft',
+                ];
+                const borderTones = [
+                  'border-lk-lavender/50',
+                  'border-lk-yellow/60',
+                  'border-lk-mint/60',
+                  'border-lk-pink/50',
+                ];
+                const textTones = [
+                  'text-lk-lavender-deep',
+                  'text-lk-saffron',
+                  'text-lk-mint-deep',
+                  'text-lk-pink-deep',
+                ];
+                const backTones = [
+                  'bg-lk-lavender/40',
+                  'bg-lk-yellow/45',
+                  'bg-lk-mint/45',
+                  'bg-lk-pink/40',
+                ];
+                const toneIdx = idx % 4;
+                return (
+                  <div key={trustee.id} className="relative h-full">
+                    <div
+                      className={`hidden sm:block absolute -bottom-2 -right-2 w-full h-full rounded-t-[60px] rounded-b-3xl ${backTones[toneIdx]}`}
+                      aria-hidden="true"
+                    />
+                    <figure className="relative w-full h-full rounded-t-[56px] sm:rounded-t-[60px] rounded-b-3xl overflow-hidden border-4 border-white shadow-sm bg-white flex flex-col">
+                      <div className={`aspect-[4/5] w-full ${bgTones[toneIdx]} overflow-hidden flex items-center justify-center`}>
+                        {(() => {
+                          const avatarFallback = (
+                            <div className="flex flex-col items-center justify-center gap-2 text-center px-4">
+                              <span className={`w-20 h-20 rounded-full bg-white/85 border-2 ${borderTones[toneIdx]} flex items-center justify-center font-display text-4xl font-bold ${textTones[toneIdx]}`}>
+                                {(trustee.name || 'T').slice(0, 1).toUpperCase()}
+                              </span>
+                              <span className="text-xs font-semibold text-school-navy/55">
+                                {trustee.role}
+                              </span>
+                            </div>
+                          );
+                          return trustee.photoUrl ? (
+                            <SafeImage
+                              src={trustee.photoUrl}
+                              alt={`${trustee.name}, ${trustee.role} at London Kids Preschool, Lohegaon`}
+                              className="w-full h-full object-cover object-top"
+                              fallback={avatarFallback}
+                            />
+                          ) : (
+                            avatarFallback
+                          );
+                        })()}
+                      </div>
+                      <figcaption className={`px-4 py-3.5 text-center bg-white border-t ${borderTones[toneIdx]} mt-auto space-y-1`}>
+                        <p className="font-display text-base font-bold text-school-navy truncate">
+                          {trustee.name}
+                        </p>
+                        <p className={`text-xs font-semibold ${textTones[toneIdx]}`}>
+                          {trustee.role}
+                        </p>
+                        {(trustee.qualification || trustee.experience) && (
+                          <p className="text-[11px] font-medium text-school-navy/65 truncate">
+                            {[trustee.qualification, trustee.experience].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                        {trustee.bio && (
+                          <p className="text-xs text-school-navy/70 leading-relaxed line-clamp-2 pt-0.5">
+                            {trustee.bio}
+                          </p>
+                        )}
+                      </figcaption>
+                    </figure>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       <div className="px-4">
@@ -501,11 +585,12 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
 
       {/* 3. Classes & Programs — Right after Leadership for Parent-First Flow */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <RevealOnScroll>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <p className="text-sm font-semibold text-lk-sky-deep mb-2">Classes &amp; Programs</p>
+            <p className="text-sm font-semibold text-lk-sky-deep mb-2">{t.sections.programsEyebrow}</p>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-school-navy">
-              Age-appropriate learning stages
+              {t.sections.programsTitle}
             </h2>
           </div>
           <button
@@ -513,10 +598,11 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
             onClick={() => onNavigate('/programs')}
             className="inline-flex items-center gap-2 text-sm font-bold text-school-navy hover:text-lk-sky-deep cursor-pointer whitespace-nowrap"
           >
-            View All Programs
+            {t.sections.viewAllPrograms}
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
+        </RevealOnScroll>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {classes.map((cls, idx) => {
@@ -589,15 +675,17 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
 
       {/* 4. Why Parents Trust Us */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 lg:pb-20">
+        <RevealOnScroll>
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <p className="text-sm font-semibold text-lk-pink-deep mb-2">Why Choose Us</p>
+          <p className="text-sm font-semibold text-lk-pink-deep mb-2">{t.sections.whyEyebrow}</p>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-school-navy">
-            Why parents trust London Kids Lohegaon
+            {t.sections.whyTitle}
           </h2>
           <p className="font-baloo text-lg font-bold text-lk-sky-deep mt-1.5">
             सुरक्षित माहौल, खुशहाल बचपन!
           </p>
         </div>
+        </RevealOnScroll>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {WHY_CHOOSE_ITEMS.map((item) => {
@@ -621,16 +709,18 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
       </section>
 
       {/* 5. Campus Tour & Celebration Videos */}
+      {settings?.showVideosSection !== false && (
       <section className="bg-navy-school border-y-4 border-lk-yellow py-16 lg:py-20 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <RevealOnScroll>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="text-sm font-bold text-lk-yellow mb-2 inline-flex items-center gap-1.5">
                 <PlayCircle className="w-4 h-4" aria-hidden="true" />
-                Watch Our School in Action
+                {t.sections.videosEyebrow}
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-white">
-                Campus tour &amp; celebrations
+                {t.sections.videosTitle}
               </h2>
             </div>
             <button
@@ -638,10 +728,11 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
               onClick={() => onNavigate('/gallery')}
               className="inline-flex items-center gap-2 text-sm font-bold text-lk-yellow hover:text-white cursor-pointer whitespace-nowrap"
             >
-              Open Video Gallery
+              {t.sections.openVideoGallery}
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
+          </RevealOnScroll>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start max-w-5xl mx-auto">
             <article className="bg-white border-2 border-lk-sky/70 rounded-3xl overflow-hidden shadow-sm">
@@ -692,15 +783,16 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
           </div>
         </div>
       </section>
+      )}
 
       {/* 6. Learning Through Play & Real Photo Gallery */}
       <section className="lk-play-band bg-gradient-to-r from-lk-pink-soft via-white to-lk-lavender-soft border-b border-lk-lavender/50 py-16 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
-              <p className="text-sm font-semibold text-lk-pink-deep mb-2">Learning Through Play &amp; Gallery</p>
+              <p className="text-sm font-semibold text-lk-pink-deep mb-2">{t.sections.galleryEyebrow}</p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold text-school-navy">
-                Real moments from London Kids Lohegaon
+                {t.sections.galleryTitle}
               </h2>
             </div>
             <div className="flex items-center gap-5">
@@ -709,14 +801,14 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                 onClick={() => onNavigate('/activities')}
                 className="text-sm font-bold text-school-navy hover:text-lk-lavender-deep cursor-pointer whitespace-nowrap"
               >
-                Activities
+                {t.sections.activitiesLink}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('/gallery')}
                 className="inline-flex items-center gap-1.5 text-sm font-bold text-school-navy hover:text-lk-pink-deep cursor-pointer whitespace-nowrap"
               >
-                Full Gallery
+                {t.sections.fullGalleryLink}
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
@@ -772,11 +864,12 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
       {/* 7. Facilities & Safe Discovery */}
       <section className="bg-lk-mint-soft border-b border-lk-mint/70 py-16 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <RevealOnScroll>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
-              <p className="text-sm font-semibold text-lk-mint-deep mb-2">Facilities &amp; Learning</p>
+              <p className="text-sm font-semibold text-lk-mint-deep mb-2">{t.sections.facilitiesEyebrow}</p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold text-school-navy">
-                Designed for safe discovery every day
+                {t.sections.facilitiesTitle}
               </h2>
             </div>
             <button
@@ -784,10 +877,11 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
               onClick={() => onNavigate('/facilities')}
               className="inline-flex items-center gap-2 text-sm font-bold text-school-navy hover:text-lk-mint-deep cursor-pointer whitespace-nowrap"
             >
-              Explore Facilities
+              {t.sections.exploreFacilities}
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
+          </RevealOnScroll>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-6 aspect-[4/4] lg:aspect-auto lg:min-h-[420px] rounded-3xl overflow-hidden border-4 border-white shadow-sm relative bg-lk-mint-soft">
@@ -833,15 +927,15 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
           <div className="lg:col-span-7">
             <div className="flex items-end justify-between gap-4 mb-6">
               <div>
-                <p className="text-sm font-semibold text-lk-sky-deep mb-1">Campus Calendar</p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-school-navy">Upcoming Events</h2>
+                <p className="text-sm font-semibold text-lk-sky-deep mb-1">{t.sections.eventsEyebrow}</p>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-school-navy">{t.sections.eventsTitle}</h2>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('/events')}
                 className="text-sm font-bold text-school-navy hover:text-lk-sky-deep cursor-pointer whitespace-nowrap"
               >
-                View All →
+                {t.sections.viewAll}
               </button>
             </div>
 
@@ -887,15 +981,15 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
           <div className="lg:col-span-5">
             <div className="flex items-end justify-between gap-4 mb-6">
               <div>
-                <p className="text-sm font-semibold text-lk-pink-deep mb-1">Parent Circulars</p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-school-navy">Notice Board</h2>
+                <p className="text-sm font-semibold text-lk-pink-deep mb-1">{t.sections.noticesEyebrow}</p>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-school-navy">{t.sections.noticesTitle}</h2>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('/events')}
                 className="text-sm font-bold text-school-navy hover:text-lk-pink-deep cursor-pointer whitespace-nowrap"
               >
-                Notices →
+                {t.sections.noticesLink}
               </button>
             </div>
 
@@ -933,17 +1027,19 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
       </section>
 
       {/* 9. Unified Reviews & Verified Public Ratings Showcase */}
+      {settings?.showReviewsSection !== false && (
       <section className="bg-lk-lavender-soft border-y border-lk-lavender/60 py-16 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <RevealOnScroll>
           <div className="rounded-3xl bg-white border-2 border-lk-yellow/80 p-6 sm:p-10 shadow-sm">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
                 <p className="text-sm font-bold text-lk-yellow-deep inline-flex items-center gap-1.5">
                   <Star className="w-4 h-4 fill-lk-yellow text-lk-yellow-deep" aria-hidden="true" />
-                  Parent Reviews &amp; Verified Public Listings
+                  {t.sections.reviewsEyebrow}
                 </p>
                 <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-school-navy leading-tight">
-                  Trusted by families in Lohegaon, Pune
+                  {t.sections.reviewsTitle}
                 </h2>
                 <p className="text-sm sm:text-base text-school-navy/80 leading-relaxed">
                   {VERIFIED_LISTINGS.ratingNote} Read authentic feedback from parents on Google Maps and Justdial highlighting our cooperative staff, clean colourful classrooms, CCTV safety, and activity-based learning.
@@ -953,9 +1049,10 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                     href={VERIFIED_LISTINGS.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackSiteEvent('mapClicks')}
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-lk-yellow text-school-navy text-sm font-extrabold hover:brightness-105 transition whitespace-nowrap"
                   >
-                    Read &amp; Leave a Review on Google Maps
+                    {t.sections.readLeaveReview}
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   </a>
                   <a
@@ -1001,6 +1098,7 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
               </div>
             </div>
           </div>
+          </RevealOnScroll>
 
           {data.settings.showTestimonials && testimonials.length > 0 && (
             <div className="space-y-5">
@@ -1028,19 +1126,22 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
           )}
         </div>
       </section>
+      )}
 
       {/* 10. Creative & Impactful Visit Our Lohegaon Campus Map Showcase */}
+      {settings?.showCampusMapSection !== false && (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
+        <RevealOnScroll>
         <div className="rounded-3xl bg-navy-school text-white overflow-hidden border-2 border-lk-yellow/80 shadow-xl">
           {/* Top Campus Info Strip */}
           <div className="px-6 py-6 sm:px-9 sm:py-7 border-b border-white/15 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-lk-yellow inline-flex items-center gap-1.5">
                 <Navigation className="w-4 h-4" aria-hidden="true" />
-                Visit Our Campus
+                {t.sections.visitEyebrow}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
-                Find London Kids Preschool in Lohegaon
+                {t.sections.visitTitle}
               </h2>
             </div>
 
@@ -1107,10 +1208,11 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                     href={VERIFIED_LISTINGS.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackSiteEvent('mapClicks')}
                     className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-extrabold school-btn-gold whitespace-nowrap"
                   >
                     <Navigation className="w-4 h-4" aria-hidden="true" />
-                    Get Directions
+                    {t.sections.getDirections}
                   </a>
                   <button
                     type="button"
@@ -1120,12 +1222,12 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                     {copiedAddress ? (
                       <>
                         <Check className="w-4 h-4 text-[#6EE7A0]" aria-hidden="true" />
-                        Copied!
+                        {t.sections.copied}
                       </>
                     ) : (
                       <>
                         <Copy className="w-4 h-4 text-lk-yellow" aria-hidden="true" />
-                        Copy Address
+                        {t.sections.copyAddress}
                       </>
                     )}
                   </button>
@@ -1136,17 +1238,18 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
                     href={whatsappDirectionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackSiteEvent('whatsappClicks')}
                     className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1EBE57] text-white text-xs sm:text-sm font-bold hover:brightness-110 transition whitespace-nowrap"
                   >
                     <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                    WhatsApp Pin
+                    {t.sections.whatsappPin}
                   </a>
                   <button
                     type="button"
                     onClick={() => onNavigate('/contact')}
                     className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-lk-sky text-school-navy text-xs sm:text-sm font-extrabold hover:brightness-105 transition cursor-pointer whitespace-nowrap"
                   >
-                    Contact Centre
+                    {t.sections.contactCentre}
                   </button>
                 </div>
               </div>
@@ -1166,18 +1269,23 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
             </div>
           </div>
         </div>
+        </RevealOnScroll>
       </section>
+      )}
 
       {/* 11. Parent Quick Answers FAQ */}
-      <ParentFaqSection phone={profile.admissionNumber} timings={profile.timings} />
+      {settings?.showFaqSection !== false && (
+        <ParentFaqSection phone={profile.admissionNumber} timings={profile.timings} />
+      )}
 
       {/* 12. Admission CTA — Mint Green Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16 lg:pb-20">
+        <RevealOnScroll>
         <div className="rounded-3xl bg-lk-mint-soft border-2 border-lk-mint p-7 sm:p-10 lg:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 shadow-xs">
           <div className="max-w-2xl">
-            <p className="text-sm text-lk-mint-deep font-bold mb-2">Admissions Open · Lohegaon, Pune</p>
+            <p className="text-sm text-lk-mint-deep font-bold mb-2">{t.sections.admissionsOpen} · {t.hero.badgeSuffix}</p>
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-school-navy leading-tight">
-              Give Your Child a Bright Beginning!
+              {t.sections.ctaTitle}
             </h2>
             <p className="mt-3 text-school-navy/80 leading-relaxed text-sm sm:text-base">
               Speak directly with our admissions desk on {profile.admissionNumber} or submit the online enquiry form for Playgroup, Nursery, Junior KG, and Senior KG.
@@ -1189,8 +1297,18 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
               onClick={() => onNavigate('/admissions')}
               className="px-6 py-3.5 rounded-xl text-sm font-extrabold whitespace-nowrap cursor-pointer school-btn-gold"
             >
-              Enquire for Admission
+              {t.sections.ctaEnquire}
             </button>
+            {onOpenProspectus && (
+              <button
+                type="button"
+                onClick={onOpenProspectus}
+                className="px-5 py-3.5 rounded-xl bg-white border-2 border-lk-mint/70 text-school-navy text-sm font-extrabold hover:bg-lk-cream transition inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-4 h-4 text-lk-mint-deep" aria-hidden="true" />
+                {t.hero.prospectusBtn}
+              </button>
+            )}
             <a
               href={whatsappUrl}
               target="_blank"
@@ -1198,10 +1316,11 @@ export function HomePage({ data, onNavigate }: HomePageProps) {
               className="px-6 py-3.5 rounded-xl bg-[#1EBE57] text-white text-sm font-extrabold hover:brightness-110 transition inline-flex items-center justify-center gap-2 whitespace-nowrap shadow-xs"
             >
               <MessageCircle className="w-4 h-4" aria-hidden="true" />
-              Enquire on WhatsApp
+              {t.sections.ctaWhatsapp}
             </a>
           </div>
         </div>
+        </RevealOnScroll>
       </section>
     </div>
   );

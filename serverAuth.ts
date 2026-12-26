@@ -19,6 +19,18 @@ export interface CredentialConfigStatus {
   needsSetup: boolean;
 }
 
+export const ALLOWED_ADMIN_EMAILS = [
+  'kunal363kr@gmail.com',
+  'vikasmogadpalli@gmail.com',
+] as const;
+
+export const ALLOWED_ADMIN_ID = 'LONDONKIDSADMIN';
+
+export const ALLOWED_ADMIN_LOGINS = [
+  ...ALLOWED_ADMIN_EMAILS,
+  ALLOWED_ADMIN_ID,
+] as const;
+
 export const ADMIN_SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 export const ADMIN_MIN_ID_LEN = 4;
 export const ADMIN_MAX_ID_LEN = 64;
@@ -27,7 +39,21 @@ export const ADMIN_MAX_PASSWORD_LEN = 128;
 
 export function normalizeAdminId(raw: unknown): string {
   if (typeof raw !== 'string') return '';
-  return raw.trim();
+  return raw.trim().toLowerCase();
+}
+
+export function formatCanonicalAdminLogin(raw: unknown): string {
+  const normalized = normalizeAdminId(raw);
+  if (normalized === ALLOWED_ADMIN_ID.toLowerCase()) return ALLOWED_ADMIN_ID;
+  return normalized;
+}
+
+export function isAllowedAdminEmail(raw: unknown): boolean {
+  const normalized = normalizeAdminId(raw);
+  return (
+    (ALLOWED_ADMIN_EMAILS as readonly string[]).includes(normalized) ||
+    normalized === ALLOWED_ADMIN_ID.toLowerCase()
+  );
 }
 
 export function validateAdminSetupInput(
@@ -37,16 +63,10 @@ export function validateAdminSetupInput(
   const adminId = normalizeAdminId(adminIdRaw);
   const password = typeof passwordRaw === 'string' ? passwordRaw : '';
 
-  if (adminId.length < ADMIN_MIN_ID_LEN || adminId.length > ADMIN_MAX_ID_LEN) {
+  if (!isAllowedAdminEmail(adminId)) {
     return {
       ok: false,
-      error: `Admin ID must be between ${ADMIN_MIN_ID_LEN} and ${ADMIN_MAX_ID_LEN} characters.`,
-    };
-  }
-  if (!/^[A-Za-z0-9._@-]+$/.test(adminId)) {
-    return {
-      ok: false,
-      error: 'Admin ID can only contain letters, numbers, dots, underscores, @, or hyphens.',
+      error: `Only ${ALLOWED_ADMIN_EMAILS.join(', ')}, and ${ALLOWED_ADMIN_ID} are allowed to sign in.`,
     };
   }
   if (password.length < ADMIN_MIN_PASSWORD_LEN || password.length > ADMIN_MAX_PASSWORD_LEN) {
@@ -55,7 +75,7 @@ export function validateAdminSetupInput(
       error: `Password must be between ${ADMIN_MIN_PASSWORD_LEN} and ${ADMIN_MAX_PASSWORD_LEN} characters.`,
     };
   }
-  return { ok: true, adminId, password };
+  return { ok: true, adminId: formatCanonicalAdminLogin(adminId), password };
 }
 
 export function sha256TimingSafeEqual(a: string, b: string): boolean {
@@ -68,7 +88,7 @@ export function hashPasswordWithScrypt(adminId: string, password: string): Scryp
   const saltHex = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, saltHex, 64).toString('hex');
   return {
-    adminId,
+    adminId: formatCanonicalAdminLogin(adminId),
     saltHex,
     hashHex: derived,
     createdAt: new Date().toISOString(),
@@ -109,31 +129,39 @@ export function verifyAdminLogin(input: {
   const password = typeof input.password === 'string' ? input.password : '';
 
   if (!adminId || !password || adminId.length > ADMIN_MAX_ID_LEN || password.length > ADMIN_MAX_PASSWORD_LEN) {
-    return { ok: false, error: 'Please enter both Admin ID and password.' };
+    return { ok: false, error: 'Please select an authorized account and enter the password.' };
+  }
+
+  // Strictly block any account outside the three authorized admin logins.
+  if (!isAllowedAdminEmail(adminId)) {
+    return {
+      ok: false,
+      error: `Only ${ALLOWED_ADMIN_EMAILS.join(', ')}, and ${ALLOWED_ADMIN_ID} are allowed to sign in.`,
+    };
   }
 
   // Configured environment secrets always override any claimed first-run credential.
-  const envId = input.envAdminId?.trim();
+  const envId = normalizeAdminId(input.envAdminId);
   const envPass = input.envPassword;
   if (envId && envPass) {
-    const idOk = sha256TimingSafeEqual(adminId.toUpperCase(), envId.toUpperCase());
+    const idOk = sha256TimingSafeEqual(adminId, envId);
     const passOk = sha256TimingSafeEqual(password, envPass);
     if (idOk && passOk) {
-      return { ok: true, adminId: envId, mode: 'env' };
+      return { ok: true, adminId: formatCanonicalAdminLogin(envId), mode: 'env' };
     }
-    return { ok: false, error: 'Invalid Admin ID or password.' };
+    return { ok: false, error: 'Invalid ID/email or password.' };
   }
 
   if (input.claimed) {
-    const idOk = sha256TimingSafeEqual(adminId.toUpperCase(), input.claimed.adminId.toUpperCase());
+    const idOk = sha256TimingSafeEqual(adminId, normalizeAdminId(input.claimed.adminId));
     const passOk = verifyScryptPassword(input.claimed, password);
     if (idOk && passOk) {
-      return { ok: true, adminId: input.claimed.adminId, mode: 'claimed' };
+      return { ok: true, adminId: formatCanonicalAdminLogin(input.claimed.adminId), mode: 'claimed' };
     }
-    return { ok: false, error: 'Invalid Admin ID or password.' };
+    return { ok: false, error: 'Invalid ID/email or password.' };
   }
 
-  return { ok: false, error: 'Admin credentials are not set up yet.' };
+  return { ok: false, error: 'Admin password is not set up yet.' };
 }
 
 export function extractBearerToken(headerValue: string | undefined): string {

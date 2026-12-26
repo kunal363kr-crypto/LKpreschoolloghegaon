@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Menu,
   X,
@@ -14,30 +14,35 @@ import {
   Sun,
   Moon,
   Sparkles,
+  Palette,
+  Check,
 } from 'lucide-react';
-import type { PageRoute, SchoolProfile, SocialLink } from '../types/school';
+import type { PageRoute, SchoolProfile, SchoolSettings, SocialLink } from '../types/school';
 import { SchoolLogo } from './SchoolLogo';
 import { PastelRainbowBar } from './IndianMotifs';
 import { VERIFIED_LISTINGS } from '../data/defaults';
+import { trackSiteEvent } from '../services/schoolService';
+import {
+  applyColorTheme,
+  applyDarkMode,
+  COLOR_THEMES,
+  readStoredColorTheme,
+  readStoredDarkMode,
+  type ColorThemeId,
+} from '../data/themes';
 import { buildWhatsAppLink, sanitizeExternalUrl } from '../utils/validation';
 import { triggerWelcomeSound } from '../utils/welcomeAudio';
+import { LANGUAGE_OPTIONS, useLanguage } from '../data/i18n';
 
 interface PublicLayoutProps {
   currentRoute: PageRoute;
   onNavigate: (route: PageRoute, options?: { classFilter?: string }) => void;
   profile: SchoolProfile;
+  settings?: SchoolSettings;
   socialLinks: SocialLink[];
   footerNote?: string;
   children: React.ReactNode;
 }
-
-const TOP_NAV_ITEMS: { label: string; route: PageRoute }[] = [
-  { label: 'About', route: '/about' },
-  { label: 'Programs', route: '/programs' },
-  { label: 'Events', route: '/events' },
-  { label: 'Gallery', route: '/gallery' },
-  { label: 'Contact', route: '/contact' },
-];
 
 const ALL_PAGES: { label: string; route: PageRoute }[] = [
   { label: 'Home', route: '/' },
@@ -67,18 +72,11 @@ function FacebookIcon({ className = 'w-5 h-5' }: { className?: string }) {
   );
 }
 
-function readInitialDarkMode(): boolean {
-  try {
-    return window.localStorage.getItem('lk_theme') === 'dark';
-  } catch {
-    return false;
-  }
-}
-
 export function PublicLayout({
   currentRoute,
   onNavigate,
   profile,
+  settings,
   socialLinks,
   footerNote,
   children,
@@ -86,16 +84,50 @@ export function PublicLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
-  const [isDark, setIsDark] = useState<boolean>(readInitialDarkMode);
+  const [isDark, setIsDark] = useState<boolean>(readStoredDarkMode);
+  const [colorTheme, setColorTheme] = useState<ColorThemeId>(readStoredColorTheme);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const themeMenuRef = useRef<HTMLDivElement | null>(null);
+  const { lang, setLang, t } = useLanguage();
+
+  const topNavItems: { label: string; route: PageRoute }[] = [
+    { label: t.nav.about, route: '/about' },
+    { label: t.nav.programs, route: '/programs' },
+    { label: t.nav.events, route: '/events' },
+    { label: t.nav.gallery, route: '/gallery' },
+    { label: t.nav.contact, route: '/contact' },
+  ];
+
+  const showLanguageSwitcher = settings?.showLanguageSwitcher !== false;
+  const showThemeSwitcher = settings?.showThemeSwitcher !== false;
+  const showDarkModeToggle = settings?.showDarkModeToggle !== false;
+  const showWelcomeSoundBtn = settings?.showWelcomeSplash !== false;
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
-    try {
-      window.localStorage.setItem('lk_theme', isDark ? 'dark' : 'light');
-    } catch {
-      // Ignore storage errors
-    }
+    applyDarkMode(isDark);
   }, [isDark]);
+
+  useEffect(() => {
+    applyColorTheme(colorTheme);
+  }, [colorTheme]);
+
+  useEffect(() => {
+    if (!themeMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
+        setThemeMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setThemeMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [themeMenuOpen]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -163,38 +195,146 @@ export function PublicLayout({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsDark((prev) => !prev)}
-              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex items-center gap-1 px-2 h-6 rounded-full bg-white/15 text-white text-[11px] font-bold hover:bg-white/25 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {isDark ? (
-                <>
-                  <Sun className="w-3.5 h-3.5 text-lk-yellow" aria-hidden="true" />
-                  <span className="hidden sm:inline">Light</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-3.5 h-3.5 text-lk-yellow" aria-hidden="true" />
-                  <span className="hidden sm:inline">Dark</span>
-                </>
+            {/* Language Switcher: EN / हि / म */}
+            {showLanguageSwitcher && (
+              <div
+                role="group"
+                aria-label="Language switcher"
+                className="inline-flex items-center h-6 p-0.5 rounded-full bg-white/12 text-[10px] font-extrabold shrink-0"
+              >
+                {LANGUAGE_OPTIONS.map((opt) => {
+                  const active = lang === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setLang(opt.id)}
+                      aria-label={`Switch language to ${opt.label}`}
+                      aria-pressed={active}
+                      title={opt.label}
+                      className={`px-1.5 h-5 rounded-full transition-colors cursor-pointer whitespace-nowrap leading-none ${
+                        active
+                          ? 'bg-lk-yellow text-school-navy'
+                          : 'text-white/80 hover:text-white'
+                      }`}
+                    >
+                      {opt.short}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {showThemeSwitcher && (
+            <div className="relative" ref={themeMenuRef}>
+              <button
+                type="button"
+                onClick={() => setThemeMenuOpen((prev) => !prev)}
+                aria-label="Choose color theme"
+                aria-expanded={themeMenuOpen}
+                aria-haspopup="menu"
+                title="Change theme"
+                className="inline-flex items-center gap-1 px-2 h-6 rounded-full bg-white/15 text-white text-[11px] font-bold hover:bg-white/25 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Palette className="w-3.5 h-3.5 text-lk-yellow" aria-hidden="true" />
+                <span className="hidden sm:inline">Theme</span>
+              </button>
+
+              {themeMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Color theme options"
+                  className="absolute right-0 mt-2 w-60 rounded-2xl bg-white border-2 border-lk-border shadow-2xl p-2 z-50 text-school-navy"
+                >
+                  <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-school-navy/60">
+                    Choose School Theme
+                  </p>
+                  <div className="space-y-1">
+                    {COLOR_THEMES.map((option) => {
+                      const active = colorTheme === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={active}
+                          onClick={() => {
+                            setColorTheme(option.id);
+                            setThemeMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-lk-cream-deep ring-1 ring-lk-border'
+                              : 'hover:bg-lk-cream'
+                          }`}
+                        >
+                          <span
+                            className="w-6 h-6 rounded-full shrink-0 border border-black/15 shadow-xs relative overflow-hidden"
+                            style={{ backgroundColor: option.primaryHex }}
+                            aria-hidden="true"
+                          >
+                            <span
+                              className="absolute bottom-0 right-0 w-3 h-3 rounded-tl-full"
+                              style={{ backgroundColor: option.accentHex }}
+                            />
+                          </span>
+                          <span className="min-w-0 flex-1 leading-tight">
+                            <span className="block text-xs font-extrabold text-school-navy truncate">
+                              {option.name}
+                            </span>
+                            <span className="block text-[10px] text-school-navy/65 truncate">
+                              {option.subtitle}
+                            </span>
+                          </span>
+                          {active && (
+                            <Check className="w-4 h-4 text-lk-mint shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
-            </button>
-            <button
-              type="button"
-              onClick={() => triggerWelcomeSound()}
-              aria-label="Play welcome announcement"
-              title="Play welcome announcement"
-              className="w-6 h-6 rounded-full bg-white/15 text-lk-yellow inline-flex items-center justify-center hover:bg-white/25 transition-colors cursor-pointer"
-            >
-              <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
+            </div>
+            )}
+
+            {showDarkModeToggle && (
+              <button
+                type="button"
+                onClick={() => setIsDark((prev) => !prev)}
+                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="inline-flex items-center gap-1 px-2 h-6 rounded-full bg-white/15 text-white text-[11px] font-bold hover:bg-white/25 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {isDark ? (
+                  <>
+                    <Sun className="w-3.5 h-3.5 text-lk-yellow" aria-hidden="true" />
+                    <span className="hidden sm:inline">Light</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-3.5 h-3.5 text-lk-yellow" aria-hidden="true" />
+                    <span className="hidden sm:inline">Dark</span>
+                  </>
+                )}
+              </button>
+            )}
+            {showWelcomeSoundBtn && (
+              <button
+                type="button"
+                onClick={() => triggerWelcomeSound()}
+                aria-label="Play welcome announcement"
+                title="Play welcome announcement"
+                className="w-6 h-6 rounded-full bg-white/15 text-lk-yellow inline-flex items-center justify-center hover:bg-white/25 transition-colors cursor-pointer"
+              >
+                <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackSiteEvent('whatsappClicks')}
               aria-label="WhatsApp Enquiry"
               title="WhatsApp Enquiry"
               className="w-6 h-6 rounded-full bg-[#25D366] text-white inline-flex items-center justify-center hover:scale-110 transition-transform"
@@ -207,7 +347,7 @@ export function PublicLayout({
               rel="noopener noreferrer"
               aria-label="YouTube Channel"
               title="YouTube Channel"
-              className="w-6 h-6 rounded-full bg-[#E51D1D] text-white inline-flex items-center justify-center hover:scale-110 transition-transform"
+              className="hidden sm:inline-flex w-6 h-6 rounded-full bg-[#E51D1D] text-white items-center justify-center hover:scale-110 transition-transform"
             >
               <YouTubeIcon className="w-3.5 h-3.5" />
             </a>
@@ -217,7 +357,7 @@ export function PublicLayout({
               rel="noopener noreferrer"
               aria-label={facebookLabel}
               title={facebookLabel}
-              className="w-6 h-6 rounded-full bg-[#1877F2] text-white inline-flex items-center justify-center hover:scale-110 transition-transform"
+              className="hidden sm:inline-flex w-6 h-6 rounded-full bg-[#1877F2] text-white items-center justify-center hover:scale-110 transition-transform"
             >
               <FacebookIcon className="w-3.5 h-3.5" />
             </a>
@@ -248,7 +388,7 @@ export function PublicLayout({
 
           {/* Academic Navigation Links */}
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7">
-            {TOP_NAV_ITEMS.map((item) => {
+            {topNavItems.map((item) => {
               const active =
                 currentRoute === item.route ||
                 (item.route === '/programs' && (currentRoute === '/facilities' || currentRoute === '/activities'));
@@ -276,7 +416,7 @@ export function PublicLayout({
               onClick={() => navigate('/admissions')}
               className="hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap shrink-0 cursor-pointer school-btn-gold"
             >
-              Admission Enquiry
+              {t.nav.admissionEnquiry}
             </button>
             <button
               type="button"
@@ -604,28 +744,31 @@ export function PublicLayout({
         <div className="grid grid-cols-4 h-16">
           <a
             href={`tel:${profile.admissionNumber.replace(/\s+/g, '')}`}
+            onClick={() => trackSiteEvent('callClicks')}
             className="flex flex-col items-center justify-center gap-1 text-white/90 hover:text-lk-yellow transition-colors text-[11px] font-bold"
           >
             <Phone className="w-4 h-4 text-lk-yellow" aria-hidden="true" />
-            <span>Call</span>
+            <span>{t.mobileBar.call}</span>
           </a>
           <a
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackSiteEvent('whatsappClicks')}
             className="flex flex-col items-center justify-center gap-1 text-white/90 hover:text-[#6EE7A0] transition-colors text-[11px] font-bold"
           >
             <MessageCircle className="w-4 h-4 text-[#25D366]" aria-hidden="true" />
-            <span>WhatsApp</span>
+            <span>{t.mobileBar.whatsapp}</span>
           </a>
           <a
             href={safeMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackSiteEvent('mapClicks')}
             className="flex flex-col items-center justify-center gap-1 text-white/90 hover:text-lk-sky transition-colors text-[11px] font-bold"
           >
             <MapPin className="w-4 h-4 text-lk-pink" aria-hidden="true" />
-            <span>Map</span>
+            <span>{t.mobileBar.map}</span>
           </a>
           <button
             type="button"
@@ -633,7 +776,7 @@ export function PublicLayout({
             className="flex flex-col items-center justify-center gap-1 bg-lk-yellow text-school-navy text-[11px] font-extrabold cursor-pointer"
           >
             <Sparkles className="w-4 h-4" aria-hidden="true" />
-            <span>Apply</span>
+            <span>{t.mobileBar.apply}</span>
           </button>
         </div>
       </nav>

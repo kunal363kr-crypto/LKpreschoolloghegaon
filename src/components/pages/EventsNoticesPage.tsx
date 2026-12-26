@@ -225,7 +225,11 @@ export function EventsNoticesPage({ data }: EventsNoticesPageProps) {
 
       {/* Tab C: Monthly Holiday Calendar */}
       {activeTab === 'calendar' && (
-        <HolidayCalendar holidays={data.holidays} events={visibleEvents} />
+        <HolidayCalendar
+          holidays={data.holidays}
+          events={visibleEvents}
+          showPrintButton={data.settings.showPrintableCalendar !== false}
+        />
       )}
 
       {/* Event Detail Modal */}

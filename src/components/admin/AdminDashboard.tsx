@@ -22,22 +22,26 @@ import {
   X,
   ArrowLeft,
   Cloud,
+  BarChart3,
+  BookOpen,
 } from 'lucide-react';
-import { ADMIN_EMAILS } from '../../data/defaults';
+import { ADMIN_EMAILS, ALLOWED_ADMIN_LOGINS, DEFAULT_PROSPECTUS_SETTINGS } from '../../data/defaults';
 import { logOut, signInWithGoogle } from '../../lib/firebase';
 import {
-  checkIsAuthorizedAdmin,
   fetchAdminData,
   fetchPublicSiteData,
   initializeConfirmedSchoolDefaults,
   type AdminAllData,
 } from '../../services/schoolService';
-import type { PageRoute } from '../../types/school';
+import type { PageRoute, ProspectusSettings } from '../../types/school';
 import { formatReadableDate } from '../../utils/calendar';
 import { SchoolLogo } from '../SchoolLogo';
+import { ProspectusModal } from '../ProspectusModal';
 import { AdminLoginGate, type AdminIdSession } from './AdminLoginGate';
 import { AdminAdmissionsTab } from './AdminAdmissionsTab';
 import { AdminEventsTab, AdminHolidaysTab, AdminNoticesTab } from './AdminEventsNoticesTab';
+import { AdminAnalyticsTab } from './AdminAnalyticsTab';
+import { AdminProspectusTab } from './AdminProspectusTab';
 import {
   AdminAboutTab,
   AdminClassesTab,
@@ -62,6 +66,8 @@ interface AdminDashboardProps {
 
 type SectionId =
   | 'overview'
+  | 'analytics'
+  | 'prospectus'
   | 'profile'
   | 'hero'
   | 'about'
@@ -80,6 +86,8 @@ type SectionId =
 
 const NAV_ITEMS: { id: SectionId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'prospectus', label: 'Prospectus', icon: BookOpen },
   { id: 'profile', label: 'School Profile', icon: School },
   { id: 'hero', label: 'Hero Banner', icon: ImageIcon },
   { id: 'about', label: 'About School', icon: Info },
@@ -111,6 +119,7 @@ export function AdminDashboard({
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [toast, setToast] = useState('');
+  const [previewProspectus, setPreviewProspectus] = useState<ProspectusSettings | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const notify = (msg: string) => {
@@ -142,6 +151,8 @@ export function AdminDashboard({
       heroBanners: pub.heroBanner ? [pub.heroBanner] : [],
       enquiries: [],
       contactMessages: [],
+      prospectusSettings: pub.prospectusSettings ?? DEFAULT_PROSPECTUS_SETTINGS,
+      analytics: [],
     });
   };
 
@@ -150,7 +161,7 @@ export function AdminDashboard({
       await loadDashboardData(true);
     } else {
       await loadDashboardData(false);
-      notify('Connect your authorized Google account to save changes to the cloud database.');
+      notify('Sign in with your verified Admin Email & Password to save changes to the cloud database.');
     }
     await onPublicDataRefresh();
   };
@@ -163,15 +174,23 @@ export function AdminDashboard({
     }
 
     let active = true;
-    (async () => {
-      const email = user.email?.toLowerCase() ?? '';
-      const verified = user.emailVerified;
-      const allowlisted = verified && ADMIN_EMAILS.includes(email);
-      const profile = allowlisted ? null : await checkIsAuthorizedAdmin(user.uid);
-      const authorized = allowlisted || (verified && !!profile);
-      if (active) setGoogleAdmin(authorized);
-    })();
+    const email = user.email?.toLowerCase() ?? '';
+    const isAllowlistedEmail = ADMIN_EMAILS.includes(email);
 
+    if (!isAllowlistedEmail) {
+      logOut().catch(() => {});
+      if (active) {
+        setGoogleAdmin(false);
+        setAuthError(
+          `Access denied for ${user.email || 'this account'}. Only ${ADMIN_EMAILS.join(' and ')} are allowed.`,
+        );
+      }
+      return () => {
+        active = false;
+      };
+    }
+
+    setGoogleAdmin(Boolean(user.emailVerified));
     return () => {
       active = false;
     };
@@ -218,13 +237,57 @@ export function AdminDashboard({
     };
   }, [googleAdmin, idSession]);
 
-  const handleGoogleSignIn = async () => {
+  const handleRefreshVerification = async () => {
+    if (!user) return;
     setAuthError('');
     try {
-      await signInWithGoogle();
+      await user.reload();
+      const email = user.email?.toLowerCase() ?? '';
+      if (!ADMIN_EMAILS.includes(email)) {
+        await logOut();
+        setGoogleAdmin(false);
+        setAuthError(`Only ${ADMIN_EMAILS.join(' and ')} are allowed.`);
+        return;
+      }
+      setGoogleAdmin(Boolean(user.emailVerified));
+      if (!user.emailVerified) {
+        setAuthError('Email is not verified yet. Please click the verification link in your inbox first.');
+      }
+    } catch {
+      setAuthError('Could not refresh verification status. Please sign in again.');
+    }
+  };
+
+  const handleGoogleSignIn = async (loginHint: string) => {
+    setAuthError('');
+    const normalizedHint = loginHint.trim().toLowerCase();
+    if (!ADMIN_EMAILS.includes(normalizedHint)) {
+      setAuthError(`Only ${ADMIN_EMAILS.join(' and ')} are allowed.`);
+      return;
+    }
+    try {
+      const cred = await signInWithGoogle(normalizedHint);
+      const email = cred.user.email?.toLowerCase() ?? '';
+      const authorized = cred.user.emailVerified && ADMIN_EMAILS.includes(email);
+      if (!authorized) {
+        await logOut();
+        setGoogleAdmin(false);
+        setAuthError(
+          `Access denied for ${cred.user.email || 'this account'}. Only ${ADMIN_EMAILS.join(' and ')} can sign in.`,
+        );
+        return;
+      }
+      setGoogleAdmin(true);
     } catch (err) {
-      console.error(err);
-      setAuthError('Sign-in was cancelled or blocked. Please allow popups and try again.');
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/popup-blocked') {
+        setAuthError('Browser blocked the Google sign-in popup. Please allow popups for this site and try again.');
+        return;
+      }
+      setAuthError('Could not complete Google Sign-In. Please try again.');
     }
   };
 
@@ -242,7 +305,12 @@ export function AdminDashboard({
     setData(null);
   };
 
-  const isAuthenticated = Boolean(googleAdmin || idSession);
+  const validIdSession =
+    idSession &&
+    ALLOWED_ADMIN_LOGINS.map((x) => x.toLowerCase()).includes(idSession.adminId.toLowerCase())
+      ? idSession
+      : null;
+  const isAuthenticated = Boolean(googleAdmin || validIdSession);
 
   if (!authReady || (user && googleAdmin === null)) {
     return (
@@ -252,15 +320,16 @@ export function AdminDashboard({
     );
   }
 
-  // Protected Login Gate — Server-verified Admin ID & Password or Authorized Google Account
+  // Protected Login Gate — Authorized Google Sign-In or Email / Admin ID & Password
   if (!isAuthenticated) {
     return (
       <AdminLoginGate
         user={user}
-        googleAuthorized={Boolean(googleAdmin)}
+        emailAuthorized={Boolean(googleAdmin)}
         authError={authError}
         onGoogleSignIn={handleGoogleSignIn}
-        onGoogleSignOut={logOut}
+        onEmailSignOut={logOut}
+        onEmailVerifiedRefresh={handleRefreshVerification}
         onAdminIdAuthenticated={(session) => {
           setAuthError('');
           setIdSession(session);
@@ -384,16 +453,22 @@ export function AdminDashboard({
                 <div className="text-xs sm:text-sm text-school-navy">
                   <p className="font-bold">Signed in via Admin ID ({idSession?.adminId})</p>
                   <p className="text-school-navy/80 mt-0.5">
-                    Viewing live public content. Connect your authorized Google account to access private parent enquiries and save edits to the cloud database.
+                    Viewing live public content. To edit photos, trustees, and view private enquiries, sign in with an authorized Google account.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={handleGoogleSignIn}
+                onClick={() =>
+                  handleGoogleSignIn(
+                    validIdSession && ADMIN_EMAILS.includes(validIdSession.adminId.toLowerCase())
+                      ? validIdSession.adminId
+                      : ADMIN_EMAILS[0],
+                  )
+                }
                 className="px-4 py-2 rounded-xl bg-school-navy text-white text-xs font-bold hover:bg-school-navy-deep whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Connect Google Account
+                Sign in with Google
               </button>
             </div>
           )}
@@ -429,7 +504,13 @@ export function AdminDashboard({
                   <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
                     <h2 className="font-display text-lg font-bold text-school-navy">Quick Actions</h2>
                     <div className="flex flex-wrap gap-3">
-                      <button type="button" onClick={() => setSection('events')} className="px-4 py-2.5 rounded-xl bg-school-navy text-white text-sm font-semibold cursor-pointer">
+                      <button type="button" onClick={() => setSection('analytics')} className="px-4 py-2.5 rounded-xl bg-school-navy text-white text-sm font-semibold cursor-pointer">
+                        View Analytics
+                      </button>
+                      <button type="button" onClick={() => setSection('prospectus')} className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-school-navy text-sm font-semibold hover:bg-slate-50 cursor-pointer">
+                        Edit Prospectus
+                      </button>
+                      <button type="button" onClick={() => setSection('events')} className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-school-navy text-sm font-semibold hover:bg-slate-50 cursor-pointer">
                         Add Event
                       </button>
                       <button type="button" onClick={() => setSection('notices')} className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-school-navy text-sm font-semibold hover:bg-slate-50 cursor-pointer">
@@ -496,6 +577,16 @@ export function AdminDashboard({
                 </div>
               )}
 
+              {section === 'analytics' && <AdminAnalyticsTab data={data} />}
+              {section === 'prospectus' && (
+                <AdminProspectusTab
+                  prospectus={data.prospectusSettings}
+                  onRefresh={refresh}
+                  onPreview={(draft) => setPreviewProspectus(draft)}
+                  onJumpToSection={(target) => setSection(target)}
+                  notify={notify}
+                />
+              )}
               {section === 'profile' && <AdminProfileTab profile={data.profile} onRefresh={refresh} notify={notify} />}
               {section === 'hero' && <AdminHeroBannerTab banner={data.heroBanners[0]} onRefresh={refresh} notify={notify} />}
               {section === 'about' && <AdminAboutTab profile={data.profile} onRefresh={refresh} notify={notify} />}
@@ -533,6 +624,14 @@ export function AdminDashboard({
           )}
         </main>
       </div>
+
+      {data && previewProspectus && (
+        <ProspectusModal
+          open
+          onClose={() => setPreviewProspectus(null)}
+          data={{ ...data, prospectusSettings: previewProspectus }}
+        />
+      )}
     </div>
   );
 }

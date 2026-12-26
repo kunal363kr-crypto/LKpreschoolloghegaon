@@ -4,9 +4,11 @@ import type {
   Facility,
   GalleryItem,
   HeroBanner,
+  ProspectusSettings,
   SchoolProfile,
   SchoolSettings,
   SocialLink,
+  Teacher,
 } from '../types/school';
 
 export const SCHOOL_IMAGES = {
@@ -25,9 +27,56 @@ export const PRINCIPAL_INFO = {
 
 export const CENTRE_HEAD_INFO = {
   name: 'Vikas Mogadpalli',
-  role: 'Trustee',
+  role: 'Main Trustee',
   photoUrl: SCHOOL_IMAGES.centreHead,
 };
+
+export const DEFAULT_DEMO_TRUSTEES: Teacher[] = [
+  {
+    id: 'demo-trustee-1',
+    name: 'Demo',
+    role: 'Trustee',
+    qualification: 'Demo',
+    experience: 'Demo',
+    bio: 'Demo trustee profile. Update photo and details from the Admin Panel.',
+    photoUrl: '',
+    sortOrder: 3,
+    isVisible: true,
+  },
+  {
+    id: 'demo-trustee-2',
+    name: 'Demo',
+    role: 'Trustee',
+    qualification: 'Demo',
+    experience: 'Demo',
+    bio: 'Demo trustee profile. Update photo and details from the Admin Panel.',
+    photoUrl: '',
+    sortOrder: 4,
+    isVisible: true,
+  },
+  {
+    id: 'demo-trustee-3',
+    name: 'Demo',
+    role: 'Trustee',
+    qualification: 'Demo',
+    experience: 'Demo',
+    bio: 'Demo trustee profile. Update photo and details from the Admin Panel.',
+    photoUrl: '',
+    sortOrder: 5,
+    isVisible: true,
+  },
+  {
+    id: 'demo-trustee-4',
+    name: 'Demo',
+    role: 'Trustee',
+    qualification: 'Demo',
+    experience: 'Demo',
+    bio: 'Demo trustee profile. Update photo and details from the Admin Panel.',
+    photoUrl: '',
+    sortOrder: 6,
+    isVisible: true,
+  },
+];
 
 export const VERIFIED_LISTINGS = {
   googleMapsUrl: 'https://maps.app.goo.gl/pz6GVafpj5uWgjqm6',
@@ -104,11 +153,11 @@ export const DEFAULT_SCHOOL_MEDIA: GalleryItem[] = [
   },
   {
     id: 'school-photo-centre-head',
-    title: 'Vikas Mogadpalli – Trustee',
+    title: 'Vikas Mogadpalli – Main Trustee',
     mediaType: 'photo',
     category: 'Classrooms & Campus',
     url: SCHOOL_IMAGES.centreHead,
-    caption: 'Trustee Vikas Mogadpalli of London Kids Preschool, Lohegaon.',
+    caption: 'Main Trustee Vikas Mogadpalli of London Kids Preschool, Lohegaon.',
     eventDate: '',
     consentConfirmed: true,
     published: true,
@@ -118,6 +167,13 @@ export const DEFAULT_SCHOOL_MEDIA: GalleryItem[] = [
 export const ADMIN_EMAILS = [
   'kunal363kr@gmail.com',
   'vikasmogadpalli@gmail.com',
+];
+
+export const ALLOWED_ADMIN_ID = 'LONDONKIDSADMIN';
+
+export const ALLOWED_ADMIN_LOGINS = [
+  ...ADMIN_EMAILS,
+  ALLOWED_ADMIN_ID,
 ];
 
 export const DEFAULT_SCHOOL_PROFILE: SchoolProfile = {
@@ -157,7 +213,36 @@ export const DEFAULT_SCHOOL_SETTINGS: SchoolSettings = {
   showTestimonials: true,
   showGallery: true,
   showHolidays: true,
+  showPrincipal: true,
   heroBannerEnabled: true,
+  defaultTheme: 'navy',
+  defaultLanguage: 'en',
+  showProspectusButton: true,
+  showBookVisitButton: true,
+  showLanguageSwitcher: true,
+  showThemeSwitcher: true,
+  showDarkModeToggle: true,
+  showWelcomeSplash: true,
+  showPrintableCalendar: true,
+  showVideosSection: true,
+  showReviewsSection: true,
+  showCampusMapSection: true,
+  showFaqSection: true,
+  visitSlots: '9:30 AM, 10:30 AM, 11:30 AM, 12:30 PM',
+};
+
+export const DEFAULT_PROSPECTUS_SETTINGS: ProspectusSettings = {
+  enabled: true,
+  heading: 'Admission Prospectus',
+  tagline: 'जहाँ खेल-खेल में सीखते हैं बच्चे!',
+  note: 'Note: Fee structure and exact age cut-offs are shared directly at our campus admission desk during counselling. We do not offer a daycare facility.',
+  qrLabel: 'Scan for Google Maps',
+  externalPdfUrl: '',
+  showLeadership: true,
+  showFacilities: true,
+  showDocuments: true,
+  showSteps: true,
+  showQrCode: true,
 };
 
 export const DEFAULT_HERO_BANNER: HeroBanner = {
@@ -301,7 +386,7 @@ export const DEFAULT_ADMISSION_SETTINGS: AdmissionSettings = {
   brochureLabel: 'Admission Brochure (PDF)',
   procedureSteps: [
     'Submit the online admission enquiry form or call +91 9011011320.',
-    'Schedule a campus visit at Lohegaon to meet Trustee Vikas Mogadpalli and tour our classrooms.',
+    'Schedule a campus visit at Lohegaon to meet Main Trustee Vikas Mogadpalli and tour our classrooms.',
     'Review program placement, timings, and required documents with the admissions desk.',
     'Complete the registration form and document verification to confirm your child’s seat.',
   ],

@@ -6,6 +6,7 @@ import {
   computeSubmissionFingerprint,
   escapeCsvCell,
   generateEnquiryId,
+  normalizeAssetUrl,
   sanitizeExternalUrl,
   validateAdmissionForm,
   validateContactForm,
@@ -112,6 +113,23 @@ test('sanitizeExternalUrl blocks javascript and data URLs', () => {
   assert.equal(sanitizeExternalUrl('data:text/html,<script>alert(1)</script>'), '');
   assert.equal(sanitizeExternalUrl('https://youtube.com/@londonkidslohegaonpune'), 'https://youtube.com/@londonkidslohegaonpune');
   assert.equal(sanitizeExternalUrl('/admissions'), '/admissions');
+});
+
+test('normalizeAssetUrl converts Google Drive share links safely and blocks unsafe schemes', () => {
+  assert.equal(
+    normalizeAssetUrl('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing', 'image'),
+    'https://lh3.googleusercontent.com/d/1AbCdEfGhIjKlMnOpQrStUvWxYz',
+  );
+  assert.equal(
+    normalizeAssetUrl('https://drive.google.com/open?id=1AbCdEfGhIjKlMnOpQrStUvWxYz', 'image'),
+    'https://lh3.googleusercontent.com/d/1AbCdEfGhIjKlMnOpQrStUvWxYz',
+  );
+  assert.equal(
+    normalizeAssetUrl('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view', 'pdf'),
+    'https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOpQrStUvWxYz',
+  );
+  assert.equal(normalizeAssetUrl('javascript:alert(1)', 'image'), '');
+  assert.equal(normalizeAssetUrl('/assets/aistudio/logo.png', 'image'), '/assets/aistudio/logo.png');
 });
 
 test('CSV export escapes quotes, newlines, and formula prefixes', () => {

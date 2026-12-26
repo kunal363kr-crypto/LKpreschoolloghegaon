@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { sanitizeExternalUrl } from '../utils/validation';
 
@@ -8,6 +8,7 @@ interface SafeImageProps {
   className?: string;
   eager?: boolean;
   fallbackLabel?: string;
+  fallback?: React.ReactNode;
 }
 
 export function SafeImage({
@@ -16,11 +17,15 @@ export function SafeImage({
   className = 'w-full h-full object-cover',
   eager = false,
   fallbackLabel,
+  fallback,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
   const safeSrc = sanitizeExternalUrl(src);
 
   if (!safeSrc || failed) {
+    if (fallback) {
+      return <>{fallback}</>;
+    }
     return (
       <div
         className={`flex flex-col items-center justify-center bg-gradient-to-br from-lk-sky-soft via-lk-cream to-lk-yellow-soft text-school-navy/70 p-4 text-center ${className}`}

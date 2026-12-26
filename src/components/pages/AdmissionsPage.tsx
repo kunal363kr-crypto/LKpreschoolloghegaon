@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, CalendarCheck, CheckCircle2, Download, FileText, MessageCircle, Phone } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Download, FileText, MessageCircle, Phone } from 'lucide-react';
 import type { PublicSiteData } from '../../types/school';
-import { submitAdmissionEnquiry } from '../../services/schoolService';
+import { submitAdmissionEnquiry, trackSiteEvent } from '../../services/schoolService';
 import { recommendPreschoolClass } from '../../utils/ageEligibility';
 import { buildWhatsAppLink, sanitizeExternalUrl, validateAdmissionForm } from '../../utils/validation';
 
 interface AdmissionsPageProps {
   data: PublicSiteData;
   initialClass?: string;
+  onOpenProspectus?: () => void;
+  onOpenBookVisit?: () => void;
 }
 
-export function AdmissionsPage({ data, initialClass }: AdmissionsPageProps) {
+export function AdmissionsPage({ data, initialClass, onOpenProspectus, onOpenBookVisit }: AdmissionsPageProps) {
   const { profile, admissionSettings, admissionDocuments, classes } = data;
   const openClasses = classes.filter((c) => c.admissionsOpen);
 
@@ -91,6 +93,9 @@ export function AdmissionsPage({ data, initialClass }: AdmissionsPageProps) {
     setSubmitting(true);
     try {
       const result = await submitAdmissionEnquiry(form);
+      if (!result.duplicate) {
+        trackSiteEvent('enquirySubmits');
+      }
       setSuccess(result);
     } catch (err) {
       console.error(err);
@@ -127,21 +132,42 @@ export function AdmissionsPage({ data, initialClass }: AdmissionsPageProps) {
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <a
             href={`tel:${profile.admissionNumber.replace(/\s+/g, '')}`}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border-2 border-lk-sky bg-white text-sm font-bold text-school-navy hover:bg-lk-sky-soft/60 tabular-nums whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border-2 border-lk-sky bg-white text-sm font-bold text-school-navy hover:bg-lk-sky-soft/60 tabular-nums whitespace-nowrap"
           >
             <Phone className="w-4 h-4 text-lk-sky-deep" aria-hidden="true" />
             {profile.admissionNumber}
           </a>
-          {brochureHref && (
-            <a
-              href={brochureHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-lk-yellow border border-[#F5BD33] text-sm font-bold text-school-navy hover:bg-[#F7C23B] whitespace-nowrap"
+          {onOpenBookVisit && (
+            <button
+              type="button"
+              onClick={onOpenBookVisit}
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border-2 border-lk-mint bg-lk-mint-soft text-sm font-bold text-lk-mint-deep hover:brightness-95 cursor-pointer whitespace-nowrap"
+            >
+              <CalendarDays className="w-4 h-4" aria-hidden="true" />
+              Book Campus Visit
+            </button>
+          )}
+          {onOpenProspectus ? (
+            <button
+              type="button"
+              onClick={onOpenProspectus}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-extrabold school-btn-gold cursor-pointer whitespace-nowrap"
             >
               <Download className="w-4 h-4" aria-hidden="true" />
-              {admissionSettings.brochureLabel || 'Admission Brochure'}
-            </a>
+              Download Prospectus
+            </button>
+          ) : (
+            brochureHref && (
+              <a
+                href={brochureHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-lk-yellow border border-[#F5BD33] text-sm font-bold text-school-navy hover:bg-[#F7C23B] whitespace-nowrap"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                {admissionSettings.brochureLabel || 'Admission Brochure'}
+              </a>
+            )
           )}
         </div>
       </div>

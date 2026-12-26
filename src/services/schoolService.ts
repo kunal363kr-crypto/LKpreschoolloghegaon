@@ -4,9 +4,11 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   limit,
   query,
   setDoc,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import {
@@ -14,6 +16,7 @@ import {
   DEFAULT_CLASSES,
   DEFAULT_FACILITIES,
   DEFAULT_HERO_BANNER,
+  DEFAULT_PROSPECTUS_SETTINGS,
   DEFAULT_SCHOOL_PROFILE,
   DEFAULT_SCHOOL_SETTINGS,
   DEFAULT_SOCIAL_LINKS,
@@ -23,14 +26,17 @@ import type {
   AdmissionDocument,
   AdmissionEnquiry,
   AdmissionSettings,
+  AnalyticsMetricKey,
   ClassProgram,
   ContactMessage,
+  DailyAnalytics,
   EnquiryStatus,
   Facility,
   GalleryCategory,
   GalleryItem,
   HeroBanner,
   Holiday,
+  ProspectusSettings,
   PublicSiteData,
   SchoolEvent,
   SchoolNotice,
@@ -115,6 +121,7 @@ export async function fetchPublicSiteData(): Promise<PublicSiteData> {
     holidaysSnap,
     testimonialsSnap,
     socialSnap,
+    prospectusSnap,
   ] = await Promise.all([
     getDoc(doc(db, 'school_profile', 'main')).catch(() => null),
     getDoc(doc(db, 'school_settings', 'main')).catch(() => null),
@@ -131,6 +138,7 @@ export async function fetchPublicSiteData(): Promise<PublicSiteData> {
     getDocs(query(collection(db, 'holidays'), limit(120))).catch(() => null),
     getDocs(query(collection(db, 'testimonials'), where('published', '==', true), limit(30))).catch(() => null),
     getDocs(query(collection(db, 'social_links'), where('isVisible', '==', true), limit(15))).catch(() => null),
+    getDoc(doc(db, 'prospectus_settings', 'main')).catch(() => null),
   ]);
 
   const profile =
@@ -231,6 +239,11 @@ export async function fetchPublicSiteData(): Promise<PublicSiteData> {
           .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
       : DEFAULT_SOCIAL_LINKS;
 
+  const prospectusSettings =
+    prospectusSnap && prospectusSnap.exists()
+      ? { ...DEFAULT_PROSPECTUS_SETTINGS, ...(prospectusSnap.data() as Partial<ProspectusSettings>) }
+      : DEFAULT_PROSPECTUS_SETTINGS;
+
   return {
     profile,
     settings,
@@ -247,6 +260,7 @@ export async function fetchPublicSiteData(): Promise<PublicSiteData> {
     holidays,
     testimonials,
     socialLinks,
+    prospectusSettings,
   };
 }
 
@@ -362,6 +376,8 @@ export interface AdminAllData extends PublicSiteData {
   heroBanners: HeroBanner[];
   enquiries: AdmissionEnquiry[];
   contactMessages: ContactMessage[];
+  prospectusSettings: ProspectusSettings;
+  analytics: DailyAnalytics[];
 }
 
 export async function fetchAdminData(): Promise<AdminAllData> {
@@ -384,6 +400,8 @@ export async function fetchAdminData(): Promise<AdminAllData> {
       holidaysSnap,
       testimonialsSnap,
       socialSnap,
+      prospectusSnap,
+      analyticsSnap,
     ] = await Promise.all([
       getDoc(doc(db, 'school_profile', 'main')),
       getDoc(doc(db, 'school_settings', 'main')),
@@ -402,6 +420,8 @@ export async function fetchAdminData(): Promise<AdminAllData> {
       getDocs(query(collection(db, 'holidays'), limit(200))),
       getDocs(query(collection(db, 'testimonials'), limit(60))),
       getDocs(query(collection(db, 'social_links'), limit(20))),
+      getDoc(doc(db, 'prospectus_settings', 'main')).catch(() => null),
+      getDocs(query(collection(db, 'site_analytics'), limit(60))).catch(() => null),
     ]);
 
     const heroBanners = heroSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<HeroBanner, 'id'>) }));
@@ -464,6 +484,15 @@ export async function fetchAdminData(): Promise<AdminAllData> {
         : socialSnap.docs
             .map((d) => ({ id: d.id, ...(d.data() as Omit<SocialLink, 'id'>) }))
             .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
+      prospectusSettings:
+        prospectusSnap && prospectusSnap.exists()
+          ? { ...DEFAULT_PROSPECTUS_SETTINGS, ...(prospectusSnap.data() as Partial<ProspectusSettings>) }
+          : DEFAULT_PROSPECTUS_SETTINGS,
+      analytics: analyticsSnap
+        ? analyticsSnap.docs
+            .map((d) => ({ ...(d.data() as DailyAnalytics), date: d.id }))
+            .sort((a, b) => a.date.localeCompare(b.date))
+        : [],
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'admin_dashboard');
@@ -802,6 +831,52 @@ export async function deleteSocialLink(id: string): Promise<void> {
   }
 }
 
+export async function saveProspectusSettings(settings: ProspectusSettings): Promise<void> {
+  try {
+    await setDoc(doc(db, 'prospectus_settings', 'main'), stripUndefined({ ...settings, updatedAt: nowIso() }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'prospectus_settings/main');
+  }
+}
+
+// Privacy-safe best-effort daily aggregate event tracking (write-increment-only)
+export function trackSiteEvent(metric: AnalyticsMetricKey, dedupeSessionKey?: string): void {
+  if (typeof window === 'undefined') return;
+  if (dedupeSessionKey) {
+    try {
+      const storageKey = `lk_evt_${dedupeSessionKey}`;
+      if (window.sessionStorage.getItem(storageKey) === '1') return;
+      window.sessionStorage.setItem(storageKey, '1');
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const ref = doc(db, 'site_analytics', today);
+  const updatedAt = nowIso();
+  updateDoc(ref, {
+    [metric]: increment(1),
+    updatedAt,
+  }).catch((err: { code?: string }) => {
+    if (err?.code === 'not-found') {
+      const initial: DailyAnalytics = {
+        date: today,
+        pageViews: 0,
+        prospectusOpens: 0,
+        prospectusPrints: 0,
+        visitModalOpens: 0,
+        whatsappClicks: 0,
+        callClicks: 0,
+        mapClicks: 0,
+        enquirySubmits: 0,
+        updatedAt,
+      };
+      initial[metric] = 1;
+      setDoc(ref, initial).catch(() => {});
+    }
+  });
+}
+
 // Explicit user-triggered initialization (NEVER called on mount)
 export async function initializeConfirmedSchoolDefaults(): Promise<void> {
   await Promise.all([
@@ -809,6 +884,7 @@ export async function initializeConfirmedSchoolDefaults(): Promise<void> {
     saveSchoolSettings(DEFAULT_SCHOOL_SETTINGS),
     saveHeroBanner(DEFAULT_HERO_BANNER),
     saveAdmissionSettings(DEFAULT_ADMISSION_SETTINGS),
+    saveProspectusSettings(DEFAULT_PROSPECTUS_SETTINGS),
     ...DEFAULT_CLASSES.map((c) => saveClassProgram(c)),
     ...DEFAULT_FACILITIES.map((f) => saveFacility(f)),
     ...DEFAULT_SOCIAL_LINKS.map((s) => saveSocialLink(s)),

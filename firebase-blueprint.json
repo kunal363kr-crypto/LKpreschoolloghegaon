@@ -40,9 +40,63 @@
         "showTestimonials": { "type": "boolean" },
         "showGallery": { "type": "boolean" },
         "showHolidays": { "type": "boolean" },
+        "showPrincipal": { "type": "boolean" },
+        "heroBannerEnabled": { "type": "boolean" },
+        "defaultTheme": { "type": "string", "enum": ["navy", "maroon", "sky", "forest", "plum"] },
+        "defaultLanguage": { "type": "string", "enum": ["en", "hi", "mr"] },
+        "showProspectusButton": { "type": "boolean" },
+        "showBookVisitButton": { "type": "boolean" },
+        "showLanguageSwitcher": { "type": "boolean" },
+        "showThemeSwitcher": { "type": "boolean" },
+        "showDarkModeToggle": { "type": "boolean" },
+        "showWelcomeSplash": { "type": "boolean" },
+        "showPrintableCalendar": { "type": "boolean" },
+        "showVideosSection": { "type": "boolean" },
+        "showReviewsSection": { "type": "boolean" },
+        "showCampusMapSection": { "type": "boolean" },
+        "showFaqSection": { "type": "boolean" },
+        "visitSlots": { "type": "string", "maxLength": 200 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["siteTitle"]
+    },
+    "ProspectusSettings": {
+      "title": "ProspectusSettings",
+      "description": "Admin-editable printable prospectus brochure configuration.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "heading": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "note": { "type": "string", "maxLength": 500 },
+        "qrLabel": { "type": "string", "maxLength": 80 },
+        "externalPdfUrl": { "type": "string", "maxLength": 700 },
+        "showLeadership": { "type": "boolean" },
+        "showFacilities": { "type": "boolean" },
+        "showDocuments": { "type": "boolean" },
+        "showSteps": { "type": "boolean" },
+        "showQrCode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "heading"]
+    },
+    "DailyAnalytics": {
+      "title": "DailyAnalytics",
+      "description": "Privacy-safe daily aggregate counters keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "pageViews": { "type": "number" },
+        "prospectusOpens": { "type": "number" },
+        "prospectusPrints": { "type": "number" },
+        "visitModalOpens": { "type": "number" },
+        "whatsappClicks": { "type": "number" },
+        "callClicks": { "type": "number" },
+        "mapClicks": { "type": "number" },
+        "enquirySubmits": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "pageViews", "prospectusOpens", "prospectusPrints", "visitModalOpens", "whatsappClicks", "callClicks", "mapClicks", "enquirySubmits"]
     },
     "HeroBanner": {
       "title": "HeroBanner",
@@ -302,6 +356,21 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "name", "role"]
+    },
+    "SchoolMedia": {
+      "title": "SchoolMedia",
+      "description": "Compact compressed image fallback stored separately when Firebase Storage is unavailable.",
+      "type": "object",
+      "properties": {
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp"] },
+        "dataBase64": { "type": "string", "maxLength": 350000 },
+        "folder": { "type": "string", "enum": ["school-logo", "school-banners", "school-gallery", "event-images", "notice-attachments", "admission-brochures", "teachers"] },
+        "uploadedBy": { "type": "string", "maxLength": 128 },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mimeType", "dataBase64", "folder", "uploadedBy", "createdAt"]
     }
   },
   "firestore": {
@@ -322,6 +391,9 @@
     "/holidays/{holidayId}": { "schema": { "$ref": "#/entities/Holiday" }, "description": "Holiday and festival calendar entries." },
     "/testimonials/{testimonialId}": { "schema": { "$ref": "#/entities/Testimonial" }, "description": "Parent testimonials." },
     "/social_links/{linkId}": { "schema": { "$ref": "#/entities/SocialLink" }, "description": "Social media links." },
-    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminProfile" }, "description": "Admin role allowlist keyed by Auth UID." }
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminProfile" }, "description": "Admin role allowlist keyed by Auth UID." },
+    "/prospectus_settings/{docId}": { "schema": { "$ref": "#/entities/ProspectusSettings" }, "description": "Editable prospectus brochure settings (docId: main)." },
+    "/site_analytics/{docId}": { "schema": { "$ref": "#/entities/DailyAnalytics" }, "description": "Private daily aggregate analytics counters keyed by YYYY-MM-DD." },
+    "/school_media/{mediaId}": { "schema": { "$ref": "#/entities/SchoolMedia" }, "description": "Compact compressed image assets served via /api/media/:mediaId." }
   }
 }

@@ -5,13 +5,16 @@ import {
   DEFAULT_CLASSES,
   DEFAULT_FACILITIES,
   DEFAULT_HERO_BANNER,
+  DEFAULT_PROSPECTUS_SETTINGS,
   DEFAULT_SCHOOL_PROFILE,
   DEFAULT_SCHOOL_SETTINGS,
   DEFAULT_SOCIAL_LINKS,
 } from './data/defaults';
+import { LanguageProvider, useLanguage } from './data/i18n';
+import { applyColorTheme } from './data/themes';
 import type { PageRoute, PublicSiteData } from './types/school';
 import { auth, testConnection } from './lib/firebase';
-import { fetchPublicSiteData } from './services/schoolService';
+import { fetchPublicSiteData, trackSiteEvent } from './services/schoolService';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicLayout } from './components/PublicLayout';
 import { HomePage } from './components/pages/HomePage';
@@ -27,6 +30,8 @@ import { TermsPage } from './components/pages/TermsPage';
 import { PrivacyPolicyPage } from './components/pages/PrivacyPolicyPage';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { WelcomeSplash } from './components/WelcomeSplash';
+import { ProspectusModal } from './components/ProspectusModal';
+import { CampusVisitModal } from './components/CampusVisitModal';
 
 const VALID_ROUTES = new Set<PageRoute>([
   '/',
@@ -80,7 +85,28 @@ const INITIAL_PUBLIC_DATA: PublicSiteData = {
   holidays: [],
   testimonials: [],
   socialLinks: DEFAULT_SOCIAL_LINKS,
+  prospectusSettings: DEFAULT_PROSPECTUS_SETTINGS,
 };
+
+function setMetaProperty(attr: 'name' | 'property', key: string, content: string) {
+  let el = document.querySelector(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function setCanonicalUrl(url: string) {
+  let link = document.querySelector('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', url);
+}
 
 function AppContent() {
   const [route, setRoute] = useState<PageRoute>(readCurrentRoute);
@@ -88,6 +114,8 @@ function AppContent() {
   const [siteData, setSiteData] = useState<PublicSiteData>(INITIAL_PUBLIC_DATA);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [prospectusOpen, setProspectusOpen] = useState(false);
+  const [visitModalOpen, setVisitModalOpen] = useState(false);
   const [showSplash, setShowSplash] = useState<boolean>(() => {
     try {
       if (typeof window === 'undefined') return false;
@@ -98,6 +126,7 @@ function AppContent() {
       return false;
     }
   });
+  const { setLang } = useLanguage();
 
   const handleSplashFinish = useCallback(() => {
     try {
@@ -112,15 +141,31 @@ function AppContent() {
     try {
       const data = await fetchPublicSiteData();
       setSiteData(data);
+      // Apply admin-configured defaults only if visitor hasn't explicitly chosen a preference
+      try {
+        if (!window.localStorage.getItem('lk_color_theme') && data.settings.defaultTheme) {
+          applyColorTheme(data.settings.defaultTheme);
+        }
+        if (!window.localStorage.getItem('lk_lang') && data.settings.defaultLanguage) {
+          setLang(data.settings.defaultLanguage);
+        }
+      } catch {
+        // Ignore storage errors
+      }
     } catch (err) {
       console.error('Failed to load school data:', err);
     }
-  }, []);
+  }, [setLang]);
 
   useEffect(() => {
     testConnection();
     loadPublicData();
   }, [loadPublicData]);
+
+  useEffect(() => {
+    if (route === '/admin') return;
+    trackSiteEvent('pageViews', `pv_${route}`);
+  }, [route]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
@@ -136,17 +181,29 @@ function AppContent() {
     return () => window.removeEventListener('popstate', handlePop);
   }, []);
 
+  // Dynamically sync SEO, OpenGraph, Twitter, and canonical URL for rich WhatsApp/Google previews
   useEffect(() => {
-    document.title =
+    const title =
       route === '/' && siteData.settings.siteTitle
         ? siteData.settings.siteTitle
         : PAGE_TITLES[route];
+    const description =
+      siteData.settings.metaDescription ||
+      'London Kids Preschool, Lohegaon, Pune offers Playgroup, Nursery, Junior KG, and Senior KG with smart classrooms, play areas, and CCTV security.';
+    const currentUrl = `${window.location.origin}${window.location.pathname}`;
+    const absoluteLogo = `${window.location.origin}${siteData.profile.logoUrl || '/assets/aistudio/logo_a377b49b.jpeg'}`;
 
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc && siteData.settings.metaDescription) {
-      metaDesc.setAttribute('content', siteData.settings.metaDescription);
-    }
-  }, [route, siteData.settings.siteTitle, siteData.settings.metaDescription]);
+    document.title = title;
+    setMetaProperty('name', 'description', description);
+    setMetaProperty('property', 'og:title', title);
+    setMetaProperty('property', 'og:description', description);
+    setMetaProperty('property', 'og:url', currentUrl);
+    setMetaProperty('property', 'og:image', absoluteLogo);
+    setMetaProperty('name', 'twitter:title', title);
+    setMetaProperty('name', 'twitter:description', description);
+    setMetaProperty('name', 'twitter:image', absoluteLogo);
+    setCanonicalUrl(currentUrl);
+  }, [route, siteData.settings.siteTitle, siteData.settings.metaDescription, siteData.profile.logoUrl]);
 
   const navigate = useCallback((nextRoute: PageRoute, options?: { classFilter?: string }) => {
     if (options?.classFilter) {
@@ -172,9 +229,29 @@ function AppContent() {
     );
   }
 
+  const canShowProspectus =
+    siteData.settings.showProspectusButton !== false &&
+    siteData.prospectusSettings?.enabled !== false;
+  const canShowBookVisit = siteData.settings.showBookVisitButton !== false;
+  const canShowSplash = showSplash && siteData.settings.showWelcomeSplash !== false;
+
+  const openProspectus = canShowProspectus
+    ? () => {
+        trackSiteEvent('prospectusOpens');
+        setProspectusOpen(true);
+      }
+    : undefined;
+
+  const openBookVisit = canShowBookVisit
+    ? () => {
+        trackSiteEvent('visitModalOpens');
+        setVisitModalOpen(true);
+      }
+    : undefined;
+
   return (
     <>
-      {showSplash && (
+      {canShowSplash && (
         <WelcomeSplash
           logoUrl={siteData.profile.logoUrl}
           schoolName={siteData.profile.schoolName}
@@ -185,23 +262,47 @@ function AppContent() {
         currentRoute={route}
         onNavigate={navigate}
         profile={siteData.profile}
+        settings={siteData.settings}
         socialLinks={siteData.socialLinks}
         footerNote={siteData.settings.footerNote}
       >
-        {route === '/' && <HomePage data={siteData} onNavigate={navigate} />}
+        {route === '/' && (
+          <HomePage
+            data={siteData}
+            onNavigate={navigate}
+            onOpenProspectus={openProspectus}
+            onOpenBookVisit={openBookVisit}
+          />
+        )}
         {route === '/about' && <AboutPage data={siteData} onNavigate={navigate} />}
         {route === '/programs' && <ProgramsPage data={siteData} onNavigate={navigate} />}
         {route === '/facilities' && <FacilitiesPage data={siteData} onNavigate={navigate} />}
         {route === '/activities' && <ActivitiesPage data={siteData} onNavigate={navigate} />}
         {route === '/gallery' && <GalleryPage data={siteData} />}
         {route === '/admissions' && (
-          <AdmissionsPage data={siteData} initialClass={admissionClassPrefill} />
+          <AdmissionsPage
+            data={siteData}
+            initialClass={admissionClassPrefill}
+            onOpenProspectus={openProspectus}
+            onOpenBookVisit={openBookVisit}
+          />
         )}
         {route === '/events' && <EventsNoticesPage data={siteData} />}
         {route === '/contact' && <ContactPage data={siteData} />}
         {route === '/terms' && <TermsPage data={siteData} onNavigate={navigate} />}
         {route === '/privacy' && <PrivacyPolicyPage data={siteData} onNavigate={navigate} />}
       </PublicLayout>
+
+      <ProspectusModal
+        open={prospectusOpen}
+        onClose={() => setProspectusOpen(false)}
+        data={siteData}
+      />
+      <CampusVisitModal
+        open={visitModalOpen}
+        onClose={() => setVisitModalOpen(false)}
+        data={siteData}
+      />
     </>
   );
 }
@@ -209,7 +310,9 @@ function AppContent() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <AppContent />
+      <LanguageProvider>
+        <AppContent />
+      </LanguageProvider>
     </ErrorBoundary>
   );
 }

@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays, MapPin, Clock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, MapPin, Clock, Printer } from 'lucide-react';
 import type { Holiday, SchoolEvent } from '../types/school';
 import { buildMonthGrid, formatReadableDate, getMonthLabel } from '../utils/calendar';
 
 interface HolidayCalendarProps {
   holidays: Holiday[];
   events: SchoolEvent[];
+  showPrintButton?: boolean;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export function HolidayCalendar({ holidays, events }: HolidayCalendarProps) {
+export function HolidayCalendar({ holidays, events, showPrintButton = true }: HolidayCalendarProps) {
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
   const [monthIndex, setMonthIndex] = useState(today.getMonth());
@@ -53,19 +54,48 @@ export function HolidayCalendar({ holidays, events }: HolidayCalendarProps) {
     }
   };
 
+  const handlePrintCalendar = () => {
+    document.body.classList.add('lk-printing-calendar');
+    window.setTimeout(() => {
+      window.print();
+      window.setTimeout(() => {
+        document.body.classList.remove('lk-printing-calendar');
+      }, 300);
+    }, 60);
+  };
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div id="lk-calendar-sheet" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <div className="lg:col-span-8 bg-white border-2 border-lk-border rounded-3xl p-5 sm:p-6 shadow-xs">
-        <div className="flex items-center justify-between gap-4 mb-5">
+        <div className="hidden print:block pb-3 mb-4 border-b-2 border-[#FFB703]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#F4722B]">
+            London Kids Preschool, Lohegaon · Pune
+          </p>
+          <h2 className="font-display text-2xl font-extrabold text-[#16304F]">
+            Academic &amp; Holiday Calendar — {getMonthLabel(year, monthIndex)}
+          </h2>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <h3 className="font-display text-xl font-bold text-school-navy">
             {getMonthLabel(year, monthIndex)}
           </h3>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 lk-no-print">
+            {showPrintButton && (
+              <button
+                type="button"
+                onClick={handlePrintCalendar}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold school-btn-gold cursor-pointer whitespace-nowrap"
+              >
+                <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                Print / Save
+              </button>
+            )}
             <button
               type="button"
               onClick={goPrev}
               aria-label="Previous month"
-              className="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-slate-200 text-school-navy hover:bg-slate-50 cursor-pointer"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-lk-border text-school-navy hover:bg-lk-cream cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -76,7 +106,7 @@ export function HolidayCalendar({ holidays, events }: HolidayCalendarProps) {
                 setMonthIndex(today.getMonth());
                 setSelectedIso(todayIso);
               }}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-school-navy hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              className="px-3 py-2 rounded-xl border border-lk-border text-xs font-medium text-school-navy hover:bg-lk-cream cursor-pointer whitespace-nowrap"
             >
               Today
             </button>
@@ -84,7 +114,7 @@ export function HolidayCalendar({ holidays, events }: HolidayCalendarProps) {
               type="button"
               onClick={goNext}
               aria-label="Next month"
-              className="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-slate-200 text-school-navy hover:bg-slate-50 cursor-pointer"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-lk-border text-school-navy hover:bg-lk-cream cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

@@ -38,6 +38,9 @@ export interface SchoolProfile {
   updatedAt?: string;
 }
 
+export type DefaultThemeOption = 'navy' | 'maroon' | 'sky' | 'forest' | 'plum';
+export type DefaultLanguageOption = 'en' | 'hi' | 'mr';
+
 export interface SchoolSettings {
   siteTitle: string;
   metaDescription: string;
@@ -47,6 +50,58 @@ export interface SchoolSettings {
   showHolidays: boolean;
   showPrincipal?: boolean;
   heroBannerEnabled?: boolean;
+  defaultTheme?: DefaultThemeOption;
+  defaultLanguage?: DefaultLanguageOption;
+  showProspectusButton?: boolean;
+  showBookVisitButton?: boolean;
+  showLanguageSwitcher?: boolean;
+  showThemeSwitcher?: boolean;
+  showDarkModeToggle?: boolean;
+  showWelcomeSplash?: boolean;
+  showPrintableCalendar?: boolean;
+  showVideosSection?: boolean;
+  showReviewsSection?: boolean;
+  showCampusMapSection?: boolean;
+  showFaqSection?: boolean;
+  visitSlots?: string;
+  updatedAt?: string;
+}
+
+export interface ProspectusSettings {
+  enabled: boolean;
+  heading: string;
+  tagline: string;
+  note: string;
+  qrLabel: string;
+  externalPdfUrl: string;
+  showLeadership: boolean;
+  showFacilities: boolean;
+  showDocuments: boolean;
+  showSteps: boolean;
+  showQrCode: boolean;
+  updatedAt?: string;
+}
+
+export type AnalyticsMetricKey =
+  | 'pageViews'
+  | 'prospectusOpens'
+  | 'prospectusPrints'
+  | 'visitModalOpens'
+  | 'whatsappClicks'
+  | 'callClicks'
+  | 'mapClicks'
+  | 'enquirySubmits';
+
+export interface DailyAnalytics {
+  date: string; // YYYY-MM-DD
+  pageViews: number;
+  prospectusOpens: number;
+  prospectusPrints: number;
+  visitModalOpens: number;
+  whatsappClicks: number;
+  callClicks: number;
+  mapClicks: number;
+  enquirySubmits: number;
   updatedAt?: string;
 }
 
@@ -277,4 +332,5 @@ export interface PublicSiteData {
   holidays: Holiday[];
   testimonials: Testimonial[];
   socialLinks: SocialLink[];
+  prospectusSettings?: ProspectusSettings;
 }
