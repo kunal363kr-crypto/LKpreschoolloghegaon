@@ -22,10 +22,14 @@ storage.maxUploadRetryTime = 4000;
 let storageBucketUnavailable = false;
 
 export const googleAuthProvider = new GoogleAuthProvider();
+googleAuthProvider.addScope('email');
+googleAuthProvider.addScope('profile');
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const signInWithGoogle = (loginHint?: string) => {
   const provider = new GoogleAuthProvider();
+  provider.addScope('email');
+  provider.addScope('profile');
   provider.setCustomParameters(
     loginHint
       ? { prompt: 'select_account', login_hint: loginHint }

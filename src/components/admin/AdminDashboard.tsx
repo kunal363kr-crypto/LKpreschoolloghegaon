@@ -284,10 +284,52 @@ export function AdminDashboard({
         return;
       }
       if (code === 'auth/popup-blocked') {
-        setAuthError('Browser blocked the Google sign-in popup. Please allow popups for this site and try again.');
+        setAuthError(
+          'Browser blocked the Google sign-in popup. Please allow popups for this site and try again.',
+        );
         return;
       }
-      setAuthError('Could not complete Google Sign-In. Please try again.');
+      if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setAuthError(
+          `Google Sign-In is not authorized for "${host}". Open the official school link, or add this domain in Firebase Console → Authentication → Settings → Authorized domains. (${code})`,
+        );
+        return;
+      }
+      if (code === 'auth/operation-not-allowed') {
+        setAuthError(
+          `Google Sign-In is currently disabled in Firebase Console. Enable Authentication → Sign-in method → Google. (${code})`,
+        );
+        return;
+      }
+      if (code === 'auth/web-storage-unsupported') {
+        setAuthError(
+          `Your browser blocked storage/cookies required for Google Sign-In. Open this link directly in Chrome or Safari (not inside an in-app browser). (${code})`,
+        );
+        return;
+      }
+      if (code === 'auth/network-request-failed') {
+        setAuthError(
+          `Network error during Google Sign-In. Check your internet connection and try again. (${code})`,
+        );
+        return;
+      }
+      if (code === 'auth/internal-error') {
+        setAuthError(
+          `Google Sign-In could not finish inside this window. Try opening the site in a new browser tab or use Password Sign-In below. (${code})`,
+        );
+        return;
+      }
+      if (code === 'auth/user-disabled') {
+        setAuthError(`This Google account has been disabled in Firebase Authentication. (${code})`);
+        return;
+      }
+      console.error('Google Sign-In error:', code, err);
+      setAuthError(
+        code
+          ? `Could not complete Google Sign-In (${code}). Try opening the link in a new tab or use Password Sign-In below.`
+          : 'Could not complete Google Sign-In. Try opening the link in a new tab or use Password Sign-In below.',
+      );
     }
   };
 
