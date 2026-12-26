@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { MapPin, Phone, Mail, MessageCircle, ExternalLink, CheckCircle2, Clock } from 'lucide-react';
-import type { PublicSiteData } from '../../types/school';
+import type { PageRoute, PublicSiteData } from '../../types/school';
 import { submitContactMessage } from '../../services/schoolService';
 import { VERIFIED_LISTINGS } from '../../data/defaults';
 import { buildWhatsAppLink, sanitizeExternalUrl, validateContactForm } from '../../utils/validation';
 
 interface ContactPageProps {
   data: PublicSiteData;
+  onNavigate?: (route: PageRoute) => void;
 }
 
-export function ContactPage({ data }: ContactPageProps) {
+export function ContactPage({ data, onNavigate }: ContactPageProps) {
   const { profile, socialLinks } = data;
   const [form, setForm] = useState({ name: '', phone: '', email: '', subject: '', message: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -70,7 +71,20 @@ export function ContactPage({ data }: ContactPageProps) {
           Visit or reach our Lohegaon centre
         </h1>
         <p className="mt-4 text-base text-school-navy/80 leading-relaxed">
-          Reach out for admissions, campus visits, class programs, or school timings.
+          Reach out to our playschool and nursery school in Lohegaon, Pune for admissions, campus visits, class programs, or school timings.
+          {onNavigate && (
+            <>
+              {' '}You can also check our{' '}
+              <button type="button" onClick={() => onNavigate('/programs')} className="font-semibold text-lk-sky-deep hover:underline cursor-pointer">
+                programs
+              </button>
+              {' '}or{' '}
+              <button type="button" onClick={() => onNavigate('/admissions')} className="font-semibold text-lk-sky-deep hover:underline cursor-pointer">
+                admission details
+              </button>
+              .
+            </>
+          )}
         </p>
       </div>
 

@@ -55,18 +55,33 @@ function readCurrentRoute(): PageRoute {
 }
 
 const PAGE_TITLES: Record<PageRoute, string> = {
-  '/': 'London Kids Preschool, Lohegaon | Pune',
-  '/about': 'About Us | London Kids Preschool, Lohegaon',
-  '/programs': 'Classes & Programs | London Kids Preschool, Lohegaon',
-  '/facilities': 'Facilities | London Kids Preschool, Lohegaon',
-  '/activities': 'Activities | London Kids Preschool, Lohegaon',
-  '/gallery': 'Gallery | London Kids Preschool, Lohegaon',
-  '/admissions': 'Admissions | London Kids Preschool, Lohegaon',
-  '/events': 'Events & Notices | London Kids Preschool, Lohegaon',
-  '/contact': 'Contact Us | London Kids Preschool, Lohegaon',
-  '/terms': 'Developer Terms & Conditions | London Kids Preschool, Lohegaon',
+  '/': 'London Kids Preschool, Lohegaon | Playschool & Nursery Pune',
+  '/about': 'About Us | Preschool & Nursery School in Lohegaon, Pune',
+  '/programs': 'Playgroup, Nursery & Kindergarten in Lohegaon Pune',
+  '/facilities': 'Campus Facilities & CCTV Safety | Preschool in Lohegaon',
+  '/activities': 'Activities & Play Learning | Playschool in Lohegaon Pune',
+  '/gallery': 'Campus Photos & Videos | London Kids Preschool, Lohegaon',
+  '/admissions': 'Preschool Admission in Lohegaon | London Kids Pune',
+  '/events': 'Events, Notices & Holidays | London Kids Lohegaon',
+  '/contact': 'Contact & Directions | London Kids Preschool, Lohegaon',
+  '/terms': 'Terms & Conditions | London Kids Preschool, Lohegaon',
   '/privacy': 'Privacy Policy | London Kids Preschool, Lohegaon',
   '/admin': 'Admin Portal | London Kids Preschool, Lohegaon',
+};
+
+const PAGE_DESCRIPTIONS: Record<PageRoute, string> = {
+  '/': 'Preschool & playschool in Lohegaon, Pune offering Nursery, Playgroup, Junior KG & Senior KG with CCTV safety and smart classrooms. Apply for admission.',
+  '/about': 'Meet the Principal and Trustees of London Kids Preschool, Lohegaon, Pune — a caring nursery school and playschool with 4 years of early learning experience.',
+  '/programs': 'Explore Playgroup, Nursery, Junior KG, and Senior KG programs at our playschool and kindergarten in Lohegaon, Pune. Check age groups and timings.',
+  '/facilities': 'Tour our smart classrooms, indoor and outdoor play areas, and CCTV-monitored preschool campus on Lohgaon-Shinde Vadgaon Road, Lohegaon, Pune.',
+  '/activities': 'See activity-based learning, festival celebrations, crafts, rhymes, and play routines at our playschool in Lohegaon, Pune, Maharashtra.',
+  '/gallery': 'Browse real campus photos, classroom murals, celebration videos, and campus tours from London Kids Preschool, Lohegaon, Pune.',
+  '/admissions': 'Apply for preschool admission in Lohegaon, Pune for Playgroup, Nursery, Junior KG, and Senior KG. Check age eligibility, documents, and book a visit.',
+  '/events': 'Stay updated with upcoming school events, parent notices, and the annual holiday calendar for London Kids Preschool, Lohegaon, Pune.',
+  '/contact': 'Visit London Kids Preschool at Moje Chal, Lohgaon-Shinde Vadgaon Road, Lohegaon, Pune 411047. Call +91 9011011320 or message us on WhatsApp.',
+  '/terms': 'Read the website terms and conditions for London Kids Preschool, Lohegaon, Pune, Maharashtra.',
+  '/privacy': 'Learn how London Kids Preschool, Lohegaon protects parent and student enquiry information shared through our website.',
+  '/admin': 'Authorized admin portal for London Kids Preschool, Lohegaon.',
 };
 
 const INITIAL_PUBLIC_DATA: PublicSiteData = {
@@ -188,16 +203,21 @@ function AppContent() {
         ? siteData.settings.siteTitle
         : PAGE_TITLES[route];
     const description =
-      siteData.settings.metaDescription ||
-      'London Kids Preschool, Lohegaon, Pune offers Playgroup, Nursery, Junior KG, and Senior KG with smart classrooms, play areas, and CCTV security.';
+      route === '/' && siteData.settings.metaDescription
+        ? siteData.settings.metaDescription
+        : PAGE_DESCRIPTIONS[route];
     const canonicalOrigin = 'https://www.lkpreschoollohegaon.in';
-    const currentUrl = `${canonicalOrigin}${window.location.pathname}`;
+    const currentUrl = route === '/' ? `${canonicalOrigin}/` : `${canonicalOrigin}${route}`;
     const rawLogo = (siteData.profile.logoUrl || '/assets/aistudio/logo_a377b49b.jpeg').trim();
-    const absoluteLogo = /^https?:\/\//i.test(rawLogo)
-      ? rawLogo
-      : `${canonicalOrigin}${rawLogo.startsWith('/') ? rawLogo : `/${rawLogo}`}`;
+    const safeShareLogo = rawLogo.startsWith('/api/media/')
+      ? '/assets/aistudio/logo_a377b49b.jpeg'
+      : rawLogo;
+    const absoluteLogo = /^https?:\/\//i.test(safeShareLogo)
+      ? safeShareLogo
+      : `${canonicalOrigin}${safeShareLogo.startsWith('/') ? safeShareLogo : `/${safeShareLogo}`}`;
 
     document.title = title;
+    setMetaProperty('name', 'robots', route === '/admin' ? 'noindex, nofollow' : 'index, follow');
     setMetaProperty('name', 'description', description);
     setMetaProperty('property', 'og:title', title);
     setMetaProperty('property', 'og:description', description);
@@ -287,12 +307,13 @@ function AppContent() {
           <AdmissionsPage
             data={siteData}
             initialClass={admissionClassPrefill}
+            onNavigate={navigate}
             onOpenProspectus={openProspectus}
             onOpenBookVisit={openBookVisit}
           />
         )}
         {route === '/events' && <EventsNoticesPage data={siteData} />}
-        {route === '/contact' && <ContactPage data={siteData} />}
+        {route === '/contact' && <ContactPage data={siteData} onNavigate={navigate} />}
         {route === '/terms' && <TermsPage data={siteData} onNavigate={navigate} />}
         {route === '/privacy' && <PrivacyPolicyPage data={siteData} onNavigate={navigate} />}
       </PublicLayout>

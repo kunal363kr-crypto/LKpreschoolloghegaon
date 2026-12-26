@@ -34,14 +34,21 @@ export function ProgramsPage({ data, onNavigate }: ProgramsPageProps) {
       <div className="max-w-2xl">
         <p className="text-sm font-semibold text-lk-sky-deep mb-2">Classes & Programs</p>
         <h1 className="font-display text-4xl sm:text-5xl font-bold text-school-navy leading-tight">
-          Early learning tailored to every stage
+          Playschool, Nursery &amp; Kindergarten in Lohegaon Pune
         </h1>
         <p className="mt-4 text-base text-school-navy/80 leading-relaxed">
-          Age guidelines shown below can be confirmed directly with our admissions desk at {profile.admissionNumber}.
+          Discover structured Playgroup, Nursery, Junior KG, and Senior KG programs at our preschool in Lohegaon, Pune. Age guidelines below can be confirmed directly with our admissions desk at {profile.admissionNumber}.
         </p>
       </div>
 
       <div className="flex flex-wrap gap-3 text-sm">
+        <button
+          type="button"
+          onClick={() => onNavigate('/admissions')}
+          className="px-4 py-2.5 rounded-xl border-2 border-lk-sky bg-lk-sky-soft text-school-navy font-semibold hover:bg-lk-sky/40 cursor-pointer"
+        >
+          Apply for Admission
+        </button>
         <button
           type="button"
           onClick={() => onNavigate('/facilities')}
@@ -55,6 +62,13 @@ export function ProgramsPage({ data, onNavigate }: ProgramsPageProps) {
           className="px-4 py-2.5 rounded-xl border-2 border-lk-yellow bg-lk-yellow-soft text-school-navy font-semibold hover:bg-lk-yellow/40 cursor-pointer"
         >
           Explore Activities
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('/about')}
+          className="px-4 py-2.5 rounded-xl border-2 border-lk-pink bg-lk-pink-soft text-school-navy font-semibold hover:bg-lk-pink/40 cursor-pointer"
+        >
+          About Our School
         </button>
       </div>
 

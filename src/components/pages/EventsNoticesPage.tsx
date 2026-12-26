@@ -86,7 +86,7 @@ export function EventsNoticesPage({ data }: EventsNoticesPageProps) {
                   <div>
                     {ev.bannerUrl && (
                       <div className="aspect-[16/10] overflow-hidden bg-slate-100">
-                        <SafeImage src={ev.bannerUrl} alt={ev.title} />
+                        <SafeImage src={ev.bannerUrl} alt={`${ev.title} – event at London Kids Preschool, Lohegaon, Pune`} />
                       </div>
                     )}
                     <div className="p-6">
@@ -211,7 +211,7 @@ export function EventsNoticesPage({ data }: EventsNoticesPageProps) {
                       </div>
                       {notice.imageUrl && (
                         <div className="w-full sm:w-36 aspect-[4/3] rounded-xl overflow-hidden shrink-0 border border-slate-200">
-                          <SafeImage src={notice.imageUrl} alt={notice.title} />
+                          <SafeImage src={notice.imageUrl} alt={`${notice.title} – parent notice at London Kids Preschool, Lohegaon`} />
                         </div>
                       )}
                     </div>
@@ -247,7 +247,7 @@ export function EventsNoticesPage({ data }: EventsNoticesPageProps) {
           >
             {selectedEvent.bannerUrl && (
               <div className="aspect-[16/9] overflow-hidden bg-slate-100">
-                <SafeImage src={selectedEvent.bannerUrl} alt={selectedEvent.title} />
+                <SafeImage src={selectedEvent.bannerUrl} alt={`${selectedEvent.title} – event at London Kids Preschool, Lohegaon, Pune`} />
               </div>
             )}
             <div className="p-6 sm:p-8 space-y-4">
@@ -323,7 +323,7 @@ export function EventsNoticesPage({ data }: EventsNoticesPageProps) {
             </div>
             {selectedNotice.imageUrl && (
               <div className="rounded-2xl overflow-hidden border border-slate-200">
-                <SafeImage src={selectedNotice.imageUrl} alt={selectedNotice.title} className="w-full max-h-80 object-contain bg-slate-50" />
+                <SafeImage src={selectedNotice.imageUrl} alt={`${selectedNotice.title} – parent notice at London Kids Preschool, Lohegaon`} className="w-full max-h-80 object-contain bg-slate-50" />
               </div>
             )}
             <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">

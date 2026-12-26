@@ -846,7 +846,7 @@ export function HomePage({ data, onNavigate, onOpenProspectus, onOpenBookVisit }
                   <div className="aspect-[3/4] overflow-hidden bg-lk-cream">
                     <SafeImage
                       src={imgUrl}
-                      alt={title}
+                      alt={`${title} at London Kids Preschool, Lohegaon, Pune`}
                       className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-300"
                     />
                   </div>
@@ -956,7 +956,7 @@ export function HomePage({ data, onNavigate, onOpenProspectus, onOpenBookVisit }
                   >
                     {ev.bannerUrl && (
                       <div className="w-full sm:w-36 aspect-[4/3] rounded-xl overflow-hidden shrink-0 border border-lk-sky/40">
-                        <SafeImage src={ev.bannerUrl} alt={ev.title} />
+                        <SafeImage src={ev.bannerUrl} alt={`${ev.title} – event at London Kids Preschool, Lohegaon, Pune`} />
                       </div>
                     )}
                     <div className="flex-1 min-w-0">

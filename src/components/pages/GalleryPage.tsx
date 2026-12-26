@@ -180,7 +180,7 @@ export function GalleryPage({ data }: GalleryPageProps) {
                   ) : (
                     <SafeImage
                       src={item.url}
-                      alt={item.title}
+                      alt={`${item.title} – ${item.category} at London Kids Preschool, Lohegaon, Pune`}
                       className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-300"
                     />
                   )}
@@ -258,7 +258,7 @@ export function GalleryPage({ data }: GalleryPageProps) {
               ) : (
                 <SafeImage
                   src={activeItem.url}
-                  alt={activeItem.title}
+                  alt={`${activeItem.title} – ${activeItem.category} at London Kids Preschool, Lohegaon, Pune`}
                   className="max-h-[70vh] w-auto max-w-full object-contain"
                 />
               )}

@@ -41,7 +41,7 @@ export function FacilitiesPage({ data, onNavigate }: FacilitiesPageProps) {
                 >
                   <SafeImage
                     src={facility.imageUrl}
-                    alt={facility.title}
+                    alt={`${facility.title} at London Kids Preschool, Lohegaon, Pune`}
                     className="w-full h-full object-cover object-top"
                   />
                 </div>

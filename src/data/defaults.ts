@@ -193,7 +193,7 @@ export const DEFAULT_SCHOOL_PROFILE: SchoolProfile = {
     'https://www.google.com/maps?q=London+Kids+Preschool,+JW2G%2BFF7,+Lohgaon-Shinde+Vadgaon+Road,+Moje+Chal,+Lohegaon,+Pune,+Maharashtra+411047&output=embed',
   logoUrl: '/assets/aistudio/logo_a377b49b.jpeg',
   aboutSummary:
-    'London Kids Preschool, Lohegaon provides a caring, activity-based early learning environment for families across Lohegaon, Pune. With 4 years of operating experience, our centre focuses on joyful discovery, foundational readiness, and a safe campus monitored by CCTV security.',
+    'London Kids Preschool, Lohegaon is a caring preschool and playschool in Lohegaon, Pune offering Playgroup, Nursery, Junior KG, and Senior KG. With 4 years of operating experience, our nursery school focuses on joyful discovery, foundational readiness, and a safe campus monitored by CCTV security.',
   vision:
     'To nurture confident, kind, and curious children in a welcoming preschool environment that respects each child’s pace of growth.',
   mission:
@@ -206,9 +206,9 @@ export const DEFAULT_SCHOOL_PROFILE: SchoolProfile = {
 };
 
 export const DEFAULT_SCHOOL_SETTINGS: SchoolSettings = {
-  siteTitle: 'London Kids Preschool, Lohegaon | Pune',
+  siteTitle: 'London Kids Preschool, Lohegaon | Playschool & Nursery Pune',
   metaDescription:
-    'London Kids Preschool, Lohegaon, Pune offers Playgroup, Nursery, Junior KG, and Senior KG with smart classrooms, play areas, and CCTV security.',
+    'Preschool & playschool in Lohegaon, Pune offering Nursery, Playgroup, Junior KG & Senior KG with CCTV safety and smart classrooms. Apply for admission.',
   footerNote: 'London Kids Preschool, Lohegaon, Pune, Maharashtra.',
   showTestimonials: true,
   showGallery: true,
@@ -247,9 +247,9 @@ export const DEFAULT_PROSPECTUS_SETTINGS: ProspectusSettings = {
 
 export const DEFAULT_HERO_BANNER: HeroBanner = {
   id: 'main',
-  heading: 'Little Steps, Big Dreams!',
+  heading: 'Preschool & Playschool in Lohegaon, Pune',
   subtitle:
-    'Discover a joyful world of learning, creativity and endless possibilities at London Kids Preschool, Lohegaon.',
+    'A warm, joyful nursery school and kindergarten in Lohegaon offering Playgroup, Nursery, Junior KG, and Senior KG with smart classrooms and CCTV security.',
   ctaText: 'Apply for Admission',
   ctaLink: '/admissions',
   desktopImageUrl: SCHOOL_IMAGES.foundationDay,

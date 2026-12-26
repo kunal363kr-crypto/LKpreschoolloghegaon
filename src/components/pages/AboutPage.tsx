@@ -27,6 +27,21 @@ export function AboutPage({ data, onNavigate }: AboutPageProps) {
             {profile.schoolName}
           </h1>
           <p className="text-base text-school-navy/80 leading-relaxed">{profile.aboutSummary}</p>
+          <p className="text-sm text-school-navy/75 leading-relaxed">
+            Located on Lohgaon-Shinde Vadgaon Road, Moje Chal, Lohegaon, Pune, Maharashtra, our campus welcomes families looking for a caring nursery school and kindergarten in Lohegaon Pune. Explore our{' '}
+            <button type="button" onClick={() => onNavigate('/programs')} className="font-semibold text-lk-sky-deep hover:underline cursor-pointer">
+              Playgroup, Nursery &amp; KG programs
+            </button>
+            , tour our{' '}
+            <button type="button" onClick={() => onNavigate('/facilities')} className="font-semibold text-lk-sky-deep hover:underline cursor-pointer">
+              campus facilities
+            </button>
+            , or start your{' '}
+            <button type="button" onClick={() => onNavigate('/admissions')} className="font-semibold text-lk-sky-deep hover:underline cursor-pointer">
+              preschool admission enquiry
+            </button>
+            .
+          </p>
           <div className="pt-4 grid grid-cols-2 gap-4 border-t border-lk-border">
             <div>
               <span className="font-display text-xl font-bold text-school-navy block tabular-nums">{profile.experienceYears}</span>

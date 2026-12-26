@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Download, FileText, MessageCircle, Phone } from 'lucide-react';
-import type { PublicSiteData } from '../../types/school';
+import type { PageRoute, PublicSiteData } from '../../types/school';
 import { submitAdmissionEnquiry, trackSiteEvent } from '../../services/schoolService';
 import { recommendPreschoolClass } from '../../utils/ageEligibility';
 import { buildWhatsAppLink, sanitizeExternalUrl, validateAdmissionForm } from '../../utils/validation';
@@ -8,11 +8,12 @@ import { buildWhatsAppLink, sanitizeExternalUrl, validateAdmissionForm } from '.
 interface AdmissionsPageProps {
   data: PublicSiteData;
   initialClass?: string;
+  onNavigate?: (route: PageRoute) => void;
   onOpenProspectus?: () => void;
   onOpenBookVisit?: () => void;
 }
 
-export function AdmissionsPage({ data, initialClass, onOpenProspectus, onOpenBookVisit }: AdmissionsPageProps) {
+export function AdmissionsPage({ data, initialClass, onNavigate, onOpenProspectus, onOpenBookVisit }: AdmissionsPageProps) {
   const { profile, admissionSettings, admissionDocuments, classes } = data;
   const openClasses = classes.filter((c) => c.admissionsOpen);
 
@@ -122,10 +123,13 @@ export function AdmissionsPage({ data, initialClass, onOpenProspectus, onOpenBoo
             Admissions · {admissionSettings.academicYear}
           </p>
           <h1 className="font-display text-4xl sm:text-5xl font-bold text-school-navy leading-tight">
-            {admissionSettings.isOpen ? 'Admissions are currently open' : 'Admission enquiries'}
+            {admissionSettings.isOpen ? 'Preschool Admission in Lohegaon' : 'Admission enquiries'}
           </h1>
           <p className="mt-4 text-base text-school-navy/80 leading-relaxed">
             {admissionSettings.statusNote}
+          </p>
+          <p className="mt-2 text-sm text-school-navy/75 leading-relaxed">
+            Enquire online for Playgroup, Nursery school, Junior KG, and Senior KG at our campus in Moje Chal, Lohegaon, Pune ({profile.address}).
           </p>
         </div>
 
@@ -580,6 +584,24 @@ export function AdmissionsPage({ data, initialClass, onOpenProspectus, onOpenBoo
           )}
         </div>
       </div>
+
+      {onNavigate && (
+        <nav aria-label="Explore more pages" className="pt-4 border-t border-lk-border flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-school-navy/80">
+          <span className="font-semibold text-school-navy">Helpful Links:</span>
+          <button type="button" onClick={() => onNavigate('/programs')} className="hover:text-lk-sky-deep hover:underline cursor-pointer">
+            Classes &amp; Programs
+          </button>
+          <button type="button" onClick={() => onNavigate('/facilities')} className="hover:text-lk-sky-deep hover:underline cursor-pointer">
+            Campus Facilities
+          </button>
+          <button type="button" onClick={() => onNavigate('/about')} className="hover:text-lk-sky-deep hover:underline cursor-pointer">
+            About London Kids Lohegaon
+          </button>
+          <button type="button" onClick={() => onNavigate('/contact')} className="hover:text-lk-sky-deep hover:underline cursor-pointer">
+            Contact &amp; Directions
+          </button>
+        </nav>
+      )}
     </div>
   );
 }

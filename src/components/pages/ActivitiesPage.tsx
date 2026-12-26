@@ -100,7 +100,7 @@ export function ActivitiesPage({ data, onNavigate }: ActivitiesPageProps) {
         {learningAreas.map((area) => (
           <article key={area.title} className={`rounded-3xl border-2 overflow-hidden shadow-xs ${area.tone}`}>
             <div className="aspect-[3/4] max-h-[380px] overflow-hidden bg-white">
-              <SafeImage src={area.image} alt={area.title} className={`w-full h-full object-cover ${area.objectPos}`} />
+              <SafeImage src={area.image} alt={`${area.title} at London Kids Preschool, Lohegaon, Pune`} className={`w-full h-full object-cover ${area.objectPos}`} />
             </div>
             <div className="p-6 sm:p-7">
               <h2 className="font-display text-2xl font-bold text-school-navy">{area.title}</h2>

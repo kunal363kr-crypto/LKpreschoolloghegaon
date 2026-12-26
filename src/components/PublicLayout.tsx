@@ -702,7 +702,7 @@ export function PublicLayout({
           <div className="mt-12 pt-6 border-t border-white/15 space-y-5">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-white/75">
               <p>
-                © {new Date().getFullYear()} {footerNote || profile.schoolName} · Trustee: {profile.centreHead}
+                © {new Date().getFullYear()} {footerNote || profile.schoolName} · Main Trustee: {profile.centreHead}
               </p>
               <nav aria-label="School legal links" className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <button
