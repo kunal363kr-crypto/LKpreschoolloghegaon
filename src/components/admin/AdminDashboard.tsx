@@ -32,6 +32,7 @@ import {
   fetchAdminData,
   fetchPublicSiteData,
   initializeConfirmedSchoolDefaults,
+  syncPublicHitCounter,
   type AdminAllData,
 } from '../../services/schoolService';
 import type { PageRoute, ProspectusSettings } from '../../types/school';
@@ -144,6 +145,15 @@ export function AdminDashboard({
   const loadDashboardData = async (hasGoogleAdmin: boolean) => {
     if (hasGoogleAdmin) {
       const adminData = await fetchAdminData();
+      const summary = computeHitSummary(adminData.analytics);
+      const publicTotal = adminData.publicStats?.totalHits ?? 0;
+      const publicUv = adminData.publicStats?.uniqueVisitors ?? 0;
+      if (summary.allTimeHits > publicTotal || summary.allTimeUniqueVisitors > publicUv) {
+        const nextTotal = Math.max(summary.allTimeHits, publicTotal);
+        const nextUv = Math.max(summary.allTimeUniqueVisitors, publicUv);
+        syncPublicHitCounter(nextTotal, nextUv).catch(() => {});
+        adminData.publicStats = { totalHits: nextTotal, uniqueVisitors: nextUv };
+      }
       setData(adminData);
       return;
     }
@@ -532,6 +542,11 @@ export function AdminDashboard({
             <>
               {section === 'overview' && (() => {
                 const hitSummary = computeHitSummary(data.analytics);
+                const liveTotalHits = Math.max(hitSummary.allTimeHits, data.publicStats?.totalHits ?? 0);
+                const liveUniqueVisitors = Math.max(
+                  hitSummary.allTimeUniqueVisitors,
+                  data.publicStats?.uniqueVisitors ?? 0,
+                );
                 return (
                 <div className="space-y-6">
                   {/* Live Website Hit Counter */}
@@ -543,7 +558,7 @@ export function AdminDashboard({
                           Live Website Hit Counter
                         </p>
                         <p className="font-display text-3xl sm:text-4xl font-extrabold tabular-nums mt-1">
-                          {hitSummary.allTimeHits.toLocaleString('en-IN')}
+                          {liveTotalHits.toLocaleString('en-IN')}
                           <span className="text-sm font-semibold text-white/75 ml-2">total hits</span>
                         </p>
                       </div>
@@ -560,7 +575,7 @@ export function AdminDashboard({
                         { label: "Today's Hits", value: hitSummary.todayHits },
                         { label: 'Last 7 Days', value: hitSummary.last7Hits },
                         { label: 'Last 30 Days', value: hitSummary.last30Hits },
-                        { label: 'Unique Visitors', value: hitSummary.allTimeUniqueVisitors },
+                        { label: 'Unique Visitors', value: liveUniqueVisitors },
                       ].map((item) => (
                         <div key={item.label} className="rounded-xl bg-white/10 border border-white/15 p-3">
                           <p className="text-[11px] text-white/75 font-medium">{item.label}</p>

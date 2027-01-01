@@ -38,6 +38,7 @@ import type {
   Holiday,
   ProspectusSettings,
   PublicSiteData,
+  PublicSiteStats,
   SchoolEvent,
   SchoolNotice,
   SchoolProfile,
@@ -122,6 +123,7 @@ export async function fetchPublicSiteData(): Promise<PublicSiteData> {
     testimonialsSnap,
     socialSnap,
     prospectusSnap,
+    publicStatsSnap,
   ] = await Promise.all([
     getDoc(doc(db, 'school_profile', 'main')).catch(() => null),
     getDoc(doc(db, 'school_settings', 'main')).catch(() => null),
@@ -139,6 +141,7 @@ export async function fetchPublicSiteData(): Promise<PublicSiteData> {
     getDocs(query(collection(db, 'testimonials'), where('published', '==', true), limit(30))).catch(() => null),
     getDocs(query(collection(db, 'social_links'), where('isVisible', '==', true), limit(15))).catch(() => null),
     getDoc(doc(db, 'prospectus_settings', 'main')).catch(() => null),
+    getDoc(doc(db, 'site_stats', 'public')).catch(() => null),
   ]);
 
   const profile =
@@ -244,6 +247,16 @@ export async function fetchPublicSiteData(): Promise<PublicSiteData> {
       ? { ...DEFAULT_PROSPECTUS_SETTINGS, ...(prospectusSnap.data() as Partial<ProspectusSettings>) }
       : DEFAULT_PROSPECTUS_SETTINGS;
 
+  const rawPublicStats =
+    publicStatsSnap && publicStatsSnap.exists()
+      ? (publicStatsSnap.data() as Partial<PublicSiteStats>)
+      : null;
+  const publicStats: PublicSiteStats = {
+    totalHits: typeof rawPublicStats?.totalHits === 'number' ? rawPublicStats.totalHits : 0,
+    uniqueVisitors: typeof rawPublicStats?.uniqueVisitors === 'number' ? rawPublicStats.uniqueVisitors : 0,
+    updatedAt: rawPublicStats?.updatedAt,
+  };
+
   return {
     profile,
     settings,
@@ -261,6 +274,7 @@ export async function fetchPublicSiteData(): Promise<PublicSiteData> {
     testimonials,
     socialLinks,
     prospectusSettings,
+    publicStats,
   };
 }
 
@@ -402,6 +416,7 @@ export async function fetchAdminData(): Promise<AdminAllData> {
       socialSnap,
       prospectusSnap,
       analyticsSnap,
+      publicStatsSnap,
     ] = await Promise.all([
       getDoc(doc(db, 'school_profile', 'main')),
       getDoc(doc(db, 'school_settings', 'main')),
@@ -422,6 +437,7 @@ export async function fetchAdminData(): Promise<AdminAllData> {
       getDocs(query(collection(db, 'social_links'), limit(20))),
       getDoc(doc(db, 'prospectus_settings', 'main')).catch(() => null),
       getDocs(query(collection(db, 'site_analytics'), limit(365))).catch(() => null),
+      getDoc(doc(db, 'site_stats', 'public')).catch(() => null),
     ]);
 
     const heroBanners = heroSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<HeroBanner, 'id'>) }));
@@ -493,6 +509,20 @@ export async function fetchAdminData(): Promise<AdminAllData> {
             .map((d) => ({ ...(d.data() as DailyAnalytics), date: d.id }))
             .sort((a, b) => a.date.localeCompare(b.date))
         : [],
+      publicStats:
+        publicStatsSnap && publicStatsSnap.exists()
+          ? {
+              totalHits:
+                typeof (publicStatsSnap.data() as Partial<PublicSiteStats>).totalHits === 'number'
+                  ? (publicStatsSnap.data() as PublicSiteStats).totalHits
+                  : 0,
+              uniqueVisitors:
+                typeof (publicStatsSnap.data() as Partial<PublicSiteStats>).uniqueVisitors === 'number'
+                  ? (publicStatsSnap.data() as PublicSiteStats).uniqueVisitors
+                  : 0,
+              updatedAt: (publicStatsSnap.data() as Partial<PublicSiteStats>).updatedAt,
+            }
+          : { totalHits: 0, uniqueVisitors: 0 },
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'admin_dashboard');
@@ -893,17 +923,59 @@ export function trackSiteEvent(metric: AnalyticsMetricKey, dedupeSessionKey?: st
   writeAnalyticsIncrements([metric]);
 }
 
-// Tracks page hit count, per-page breakdown, and daily unique visitors (once per browser per day)
-export function trackPageHit(route: string, routeMetric: AnalyticsMetricKey | null): void {
+function writePublicHitIncrement(isUniqueToday: boolean): void {
   if (typeof window === 'undefined') return;
+  const ref = doc(db, 'site_stats', 'public');
+  const updatedAt = nowIso();
+  const patch: Record<string, unknown> = {
+    totalHits: increment(1),
+    updatedAt,
+  };
+  if (isUniqueToday) {
+    patch.uniqueVisitors = increment(1);
+  }
+  updateDoc(ref, patch).catch((err: { code?: string }) => {
+    if (err?.code === 'not-found' || err?.code === 'permission-denied') {
+      const initial: PublicSiteStats = {
+        totalHits: 1,
+        uniqueVisitors: isUniqueToday ? 1 : 0,
+        updatedAt,
+      };
+      setDoc(ref, initial).catch(() => {});
+    }
+  });
+}
+
+// Admin-only sync so the public hit counter reflects historical site_analytics totals.
+export async function syncPublicHitCounter(totalHits: number, uniqueVisitors: number): Promise<void> {
+  const payload: PublicSiteStats = {
+    totalHits: Math.max(0, Math.floor(totalHits)),
+    uniqueVisitors: Math.max(0, Math.floor(uniqueVisitors)),
+    updatedAt: nowIso(),
+  };
+  try {
+    await setDoc(doc(db, 'site_stats', 'public'), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'site_stats/public');
+  }
+}
+
+// Tracks page hit count, per-page breakdown, public counter, and daily unique visitors (once per browser per day)
+export function trackPageHit(
+  route: string,
+  routeMetric: AnalyticsMetricKey | null,
+): { recorded: boolean; uniqueToday: boolean } {
+  if (typeof window === 'undefined') return { recorded: false, uniqueToday: false };
   const today = new Date().toISOString().slice(0, 10);
   const metrics: AnalyticsMetricKey[] = ['pageViews'];
+  let uniqueToday = false;
 
   try {
     const visitKey = `lk_uv_${today}`;
     if (window.localStorage.getItem(visitKey) !== '1') {
       window.localStorage.setItem(visitKey, '1');
       metrics.push('uniqueVisitors');
+      uniqueToday = true;
     }
   } catch {
     // Ignore storage errors
@@ -911,7 +983,9 @@ export function trackPageHit(route: string, routeMetric: AnalyticsMetricKey | nu
 
   try {
     const routeSessionKey = `lk_evt_pv_${today}_${route}`;
-    if (window.sessionStorage.getItem(routeSessionKey) === '1') return;
+    if (window.sessionStorage.getItem(routeSessionKey) === '1') {
+      return { recorded: false, uniqueToday: false };
+    }
     window.sessionStorage.setItem(routeSessionKey, '1');
   } catch {
     // Ignore storage errors
@@ -921,6 +995,8 @@ export function trackPageHit(route: string, routeMetric: AnalyticsMetricKey | nu
     metrics.push(routeMetric);
   }
   writeAnalyticsIncrements(metrics);
+  writePublicHitIncrement(uniqueToday);
+  return { recorded: true, uniqueToday };
 }
 
 // Explicit user-triggered initialization (NEVER called on mount)

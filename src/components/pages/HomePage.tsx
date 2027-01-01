@@ -28,6 +28,8 @@ import {
   Quote,
   Download,
   CalendarDays,
+  Eye,
+  Users,
 } from 'lucide-react';
 import type { ClassProgram, PageRoute, PublicSiteData } from '../../types/school';
 import { SCHOOL_IMAGES, SCHOOL_VIDEOS, VERIFIED_LISTINGS } from '../../data/defaults';
@@ -351,6 +353,31 @@ export function HomePage({ data, onNavigate, onOpenProspectus, onOpenBookVisit }
                 >
                   {visibleNotices[0] ? t.hero.viewNotice : t.hero.applyNow}
                 </button>
+              </div>
+            </div>
+
+            {/* Live Public Website Hit Counter */}
+            <div className="mt-3 rounded-2xl bg-school-navy text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3 border border-school-navy-deep shadow-xs">
+              <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-lk-yellow">
+                <Eye className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Website Hit Counter</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs sm:text-sm tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="text-white/75">Total Hits:</span>
+                  <span className="font-display text-base sm:text-lg font-extrabold text-white">
+                    {(data.publicStats?.totalHits ?? 0).toLocaleString('en-IN')}
+                  </span>
+                </span>
+                {(data.publicStats?.uniqueVisitors ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-lk-mint shrink-0" aria-hidden="true" />
+                    <span className="text-white/75">Visitors:</span>
+                    <span className="font-display text-base sm:text-lg font-extrabold text-lk-yellow">
+                      {(data.publicStats?.uniqueVisitors ?? 0).toLocaleString('en-IN')}
+                    </span>
+                  </span>
+                )}
               </div>
             </div>
           </div>

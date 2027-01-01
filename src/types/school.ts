@@ -127,6 +127,12 @@ export interface DailyAnalytics {
   updatedAt?: string;
 }
 
+export interface PublicSiteStats {
+  totalHits: number;
+  uniqueVisitors?: number;
+  updatedAt?: string;
+}
+
 export interface HeroBanner {
   id: string;
   heading: string;
@@ -355,4 +361,5 @@ export interface PublicSiteData {
   testimonials: Testimonial[];
   socialLinks: SocialLink[];
   prospectusSettings?: ProspectusSettings;
+  publicStats?: PublicSiteStats;
 }

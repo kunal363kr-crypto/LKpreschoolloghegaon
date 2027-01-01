@@ -680,6 +680,40 @@ service cloud.firestore {
       allow delete: if isValidId(docId) && isAdmin();
     }
 
+    function isValidPublicSiteStatsShape(d) {
+      return d.keys().hasAll(['totalHits']) &&
+        d.keys().hasOnly(['totalHits', 'uniqueVisitors', 'updatedAt']) &&
+        d.totalHits is int && d.totalHits >= 0 &&
+        (!('uniqueVisitors' in d) || (d.uniqueVisitors is int && d.uniqueVisitors >= 0)) &&
+        optStr(d, 'updatedAt', 40);
+    }
+
+    function isValidPublicSiteStatsCreate(d) {
+      return isValidPublicSiteStatsShape(d) &&
+        d.totalHits <= 1 &&
+        (!('uniqueVisitors' in d) || d.uniqueVisitors <= 1);
+    }
+
+    function isValidPublicSiteStatsUpdate(d) {
+      return isValidPublicSiteStatsShape(d) &&
+        d.diff(existing()).affectedKeys().hasOnly(['totalHits', 'uniqueVisitors', 'updatedAt']) &&
+        isValidAnalyticsInc('totalHits') &&
+        isValidAnalyticsIncOpt('uniqueVisitors');
+    }
+
+    match /site_stats/{docId} {
+      allow get: if docId == 'public';
+      allow create: if docId == 'public' && (
+        (isAdmin() && isValidPublicSiteStatsShape(incoming())) ||
+        isValidPublicSiteStatsCreate(incoming())
+      );
+      allow update: if docId == 'public' && (
+        (isAdmin() && isValidPublicSiteStatsShape(incoming())) ||
+        isValidPublicSiteStatsUpdate(incoming())
+      );
+      allow delete: if docId == 'public' && isAdmin();
+    }
+
     function isValidSchoolMedia(d) {
       return d.keys().hasAll(['mimeType', 'dataBase64', 'folder', 'uploadedBy', 'createdAt']) &&
         d.keys().hasOnly(['mimeType', 'dataBase64', 'folder', 'uploadedBy', 'width', 'height', 'createdAt']) &&

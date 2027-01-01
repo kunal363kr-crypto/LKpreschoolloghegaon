@@ -16,8 +16,9 @@ import {
   Sparkles,
   Palette,
   Check,
+  Eye,
 } from 'lucide-react';
-import type { PageRoute, SchoolProfile, SchoolSettings, SocialLink } from '../types/school';
+import type { PageRoute, PublicSiteStats, SchoolProfile, SchoolSettings, SocialLink } from '../types/school';
 import { SchoolLogo } from './SchoolLogo';
 import { PastelRainbowBar } from './IndianMotifs';
 import { VERIFIED_LISTINGS } from '../data/defaults';
@@ -41,6 +42,7 @@ interface PublicLayoutProps {
   settings?: SchoolSettings;
   socialLinks: SocialLink[];
   footerNote?: string;
+  publicStats?: PublicSiteStats;
   children: React.ReactNode;
 }
 
@@ -79,6 +81,7 @@ export function PublicLayout({
   settings,
   socialLinks,
   footerNote,
+  publicStats,
   children,
 }: PublicLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -704,15 +707,37 @@ export function PublicLayout({
               <p>
                 © {new Date().getFullYear()} {footerNote || profile.schoolName} · Main Trustee: {profile.centreHead}
               </p>
-              <nav aria-label="School legal links" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <button
-                  type="button"
-                  onClick={() => navigate('/privacy')}
-                  className="text-white/80 hover:text-lk-yellow transition-colors cursor-pointer whitespace-nowrap underline-offset-4 hover:underline"
-                >
-                  Privacy Policy
-                </button>
-              </nav>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {publicStats && (
+                  <div
+                    className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-lk-yellow/40 text-white font-semibold tabular-nums"
+                    aria-label={`Website hit counter: ${publicStats.totalHits} total visits`}
+                  >
+                    <Eye className="w-3.5 h-3.5 text-lk-yellow shrink-0" aria-hidden="true" />
+                    <span className="text-white/80">Total Hits:</span>
+                    <span className="font-display font-extrabold text-lk-yellow tracking-wide">
+                      {publicStats.totalHits.toLocaleString('en-IN')}
+                    </span>
+                    {(publicStats.uniqueVisitors ?? 0) > 0 && (
+                      <>
+                        <span className="text-white/30" aria-hidden="true">·</span>
+                        <span className="text-white/80">
+                          {(publicStats.uniqueVisitors ?? 0).toLocaleString('en-IN')} visitors
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )}
+                <nav aria-label="School legal links" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/privacy')}
+                    className="text-white/80 hover:text-lk-yellow transition-colors cursor-pointer whitespace-nowrap underline-offset-4 hover:underline"
+                  >
+                    Privacy Policy
+                  </button>
+                </nav>
+              </div>
             </div>
 
             <div className="pt-5 border-t border-white/10 text-left space-y-1.5">

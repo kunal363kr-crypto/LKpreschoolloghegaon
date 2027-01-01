@@ -109,6 +109,17 @@
       },
       "required": ["date", "pageViews", "prospectusOpens", "prospectusPrints", "visitModalOpens", "whatsappClicks", "callClicks", "mapClicks", "enquirySubmits"]
     },
+    "PublicSiteStats": {
+      "title": "PublicSiteStats",
+      "description": "Publicly readable aggregate visitor hit counter (docId: public) with no PII or private breakdown.",
+      "type": "object",
+      "properties": {
+        "totalHits": { "type": "number" },
+        "uniqueVisitors": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalHits"]
+    },
     "HeroBanner": {
       "title": "HeroBanner",
       "description": "Admin-controlled homepage hero banner configuration.",
@@ -405,6 +416,7 @@
     "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminProfile" }, "description": "Admin role allowlist keyed by Auth UID." },
     "/prospectus_settings/{docId}": { "schema": { "$ref": "#/entities/ProspectusSettings" }, "description": "Editable prospectus brochure settings (docId: main)." },
     "/site_analytics/{docId}": { "schema": { "$ref": "#/entities/DailyAnalytics" }, "description": "Private daily aggregate analytics counters keyed by YYYY-MM-DD." },
+    "/site_stats/{docId}": { "schema": { "$ref": "#/entities/PublicSiteStats" }, "description": "Publicly readable aggregate visitor hit counter (docId: public)." },
     "/school_media/{mediaId}": { "schema": { "$ref": "#/entities/SchoolMedia" }, "description": "Compact compressed image assets served via /api/media/:mediaId." }
   }
 }

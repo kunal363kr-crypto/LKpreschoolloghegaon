@@ -45,6 +45,8 @@ export function AdminAnalyticsTab({ data }: AdminAnalyticsTabProps) {
   const [range, setRange] = useState<RangeOption>(30);
 
   const hitSummary = useMemo(() => computeHitSummary(data.analytics), [data.analytics]);
+  const liveTotalHits = Math.max(hitSummary.allTimeHits, data.publicStats?.totalHits ?? 0);
+  const liveUniqueVisitors = Math.max(hitSummary.allTimeUniqueVisitors, data.publicStats?.uniqueVisitors ?? 0);
   const series = useMemo(() => {
     if (range === 'all') {
       const sorted = [...data.analytics].sort((a, b) => a.date.localeCompare(b.date));
@@ -157,7 +159,7 @@ export function AdminAnalyticsTab({ data }: AdminAnalyticsTabProps) {
               Live Website Hit Counter &amp; Analytics
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold tabular-nums mt-1">
-              {hitSummary.allTimeHits.toLocaleString('en-IN')}
+              {liveTotalHits.toLocaleString('en-IN')}
               <span className="text-sm font-semibold text-white/75 ml-2">All-Time Total Hits</span>
             </h2>
             <p className="text-xs text-white/75 mt-1">
@@ -198,7 +200,7 @@ export function AdminAnalyticsTab({ data }: AdminAnalyticsTabProps) {
             { label: "Today's Hits", value: hitSummary.todayHits },
             { label: 'Last 7 Days Hits', value: hitSummary.last7Hits },
             { label: 'Last 30 Days Hits', value: hitSummary.last30Hits },
-            { label: 'All-Time Unique Visitors', value: hitSummary.allTimeUniqueVisitors },
+            { label: 'All-Time Unique Visitors', value: liveUniqueVisitors },
           ].map((item) => (
             <div key={item.label} className="rounded-xl bg-white/10 border border-white/15 p-3">
               <p className="text-[11px] text-white/75 font-medium">{item.label}</p>

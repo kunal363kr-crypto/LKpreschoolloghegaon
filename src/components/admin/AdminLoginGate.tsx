@@ -66,7 +66,7 @@ export function AdminLoginGate({
   const [needsSetup, setNeedsSetup] = useState(false);
   const [serverApiAvailable, setServerApiAvailable] = useState(true);
 
-  const [selectedEmail, setSelectedEmail] = useState<string>(ADMIN_EMAILS[0]);
+  const [selectedEmail, setSelectedEmail] = useState<string>('LONDONKIDSADMIN');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -391,6 +391,14 @@ export function AdminLoginGate({
               <p className="py-6 text-center text-sm text-slate-500">Checking admin login status...</p>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                {needsSetup && serverApiAvailable && (
+                  <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 leading-relaxed">
+                    <p className="font-bold">First-Time Setup for {selectedEmail}</p>
+                    <p className="mt-0.5">
+                      Enter and confirm your chosen password below to activate this login right away. To keep it permanently saved across server restarts, set <span className="font-mono font-semibold">ADMIN_ID</span> and <span className="font-mono font-semibold">ADMIN_PASSWORD</span> in Settings → Secrets.
+                    </p>
+                  </div>
+                )}
                 <div className="space-y-1.5">
                   <label htmlFor="admin-email-select" className="block text-xs font-bold text-school-navy">
                     Authorized Admin Email / ID

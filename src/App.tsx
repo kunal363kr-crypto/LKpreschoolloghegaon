@@ -102,6 +102,7 @@ const INITIAL_PUBLIC_DATA: PublicSiteData = {
   testimonials: [],
   socialLinks: DEFAULT_SOCIAL_LINKS,
   prospectusSettings: DEFAULT_PROSPECTUS_SETTINGS,
+  publicStats: { totalHits: 0, uniqueVisitors: 0 },
 };
 
 function setMetaProperty(attr: 'name' | 'property', key: string, content: string) {
@@ -128,6 +129,8 @@ function AppContent() {
   const [route, setRoute] = useState<PageRoute>(readCurrentRoute);
   const [admissionClassPrefill, setAdmissionClassPrefill] = useState<string | undefined>(undefined);
   const [siteData, setSiteData] = useState<PublicSiteData>(INITIAL_PUBLIC_DATA);
+  const [sessionHitBump, setSessionHitBump] = useState(0);
+  const [sessionUvBump, setSessionUvBump] = useState(0);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [prospectusOpen, setProspectusOpen] = useState(false);
@@ -180,7 +183,13 @@ function AppContent() {
 
   useEffect(() => {
     if (route === '/admin') return;
-    trackPageHit(route, getRouteAnalyticsKey(route));
+    const result = trackPageHit(route, getRouteAnalyticsKey(route));
+    if (result.recorded) {
+      setSessionHitBump((v) => v + 1);
+      if (result.uniqueToday) {
+        setSessionUvBump((v) => v + 1);
+      }
+    }
   }, [route]);
 
   useEffect(() => {
@@ -290,10 +299,20 @@ function AppContent() {
         settings={siteData.settings}
         socialLinks={siteData.socialLinks}
         footerNote={siteData.settings.footerNote}
+        publicStats={{
+          totalHits: (siteData.publicStats?.totalHits ?? 0) + sessionHitBump,
+          uniqueVisitors: (siteData.publicStats?.uniqueVisitors ?? 0) + sessionUvBump,
+        }}
       >
         {route === '/' && (
           <HomePage
-            data={siteData}
+            data={{
+              ...siteData,
+              publicStats: {
+                totalHits: (siteData.publicStats?.totalHits ?? 0) + sessionHitBump,
+                uniqueVisitors: (siteData.publicStats?.uniqueVisitors ?? 0) + sessionUvBump,
+              },
+            }}
             onNavigate={navigate}
             onOpenProspectus={openProspectus}
             onOpenBookVisit={openBookVisit}
