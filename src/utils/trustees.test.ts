@@ -12,50 +12,63 @@ const baseProfile = {
   centreHeadMessage: 'Welcome message.',
 };
 
-test('resolveLeadership returns Vikas and 4 demo trustees when Firestore has no trustees', () => {
+test('resolveLeadership returns Vikas and 3 official Hitarth Managing Trustees when Firestore has no trustees', () => {
   const res = resolveLeadership([], baseProfile, true);
   assert.equal(res.primaryTrustee.name, 'Vikas Mogadpalli');
   assert.equal(res.primaryTrustee.role, 'Main Trustee');
-  assert.equal(res.extraTrustees.length, 4);
-  assert.equal(res.extraTrustees[0].name, 'Demo');
-  assert.equal(res.extraTrustees[0].qualification, 'Demo');
+  assert.equal(res.primaryTrustee.qualification, 'M.Sc., B.Ed, UGC-NET, Ph.d.');
+  assert.equal(res.extraTrustees.length, 3);
+  assert.equal(res.extraTrustees[0].name, 'Dr. Kailas Tehare');
+  assert.equal(res.extraTrustees[1].name, 'Mr. Sanjay Gaikwad');
+  assert.equal(res.extraTrustees[2].name, 'Namrata Lokhande - Mogadpalli');
   assert.equal(res.hasSavedTrustees, false);
 });
 
 test('resolveLeadership hides principal when showPrincipal is false', () => {
   const res = resolveLeadership([], baseProfile, false);
   assert.equal(res.displayPrincipal, null);
-  assert.equal(res.extraTrustees.length, 4);
+  assert.equal(res.extraTrustees.length, 3);
 });
 
-test('resolveLeadership keeps existing saved trustee and pads remaining slots up to 4 demo cards', () => {
+test('resolveLeadership enriches saved Firestore trustees and fills only missing official trustee', () => {
   const saved: Teacher[] = [
     {
-      id: 'existing-demo',
-      name: 'demo',
+      id: 'demo-trustee-1',
+      name: 'Prof. Sanjay Gaikwad Trustee',
       role: 'Trustee',
-      qualification: 'ba',
-      experience: '9+ yrs',
+      qualification: '',
+      experience: '',
       bio: '',
-      photoUrl: '',
-      sortOrder: 3,
+      photoUrl: '/api/media/sanjay',
+      sortOrder: 1,
+      isVisible: true,
+    },
+    {
+      id: 'tch-kailas',
+      name: 'Dr Kailas Tehare',
+      role: 'Trustee',
+      qualification: '',
+      experience: '',
+      bio: '',
+      photoUrl: '/api/media/kailas',
+      sortOrder: 2,
       isVisible: true,
     },
   ];
   const res = resolveLeadership(saved, baseProfile, true);
   assert.equal(res.primaryTrustee.name, 'Vikas Mogadpalli');
-  assert.equal(res.extraTrustees.length, 4);
-  assert.equal(res.extraTrustees[0].name, 'demo');
-  assert.equal(res.extraTrustees[1].name, 'Demo');
-  assert.equal(res.extraTrustees[2].name, 'Demo');
-  assert.equal(res.extraTrustees[3].name, 'Demo');
+  assert.equal(res.extraTrustees.length, 3);
+  assert.equal(res.extraTrustees[0].qualification, 'M.Sc., CSIR-NET');
+  assert.equal(res.extraTrustees[0].role, 'Managing Trustee');
+  assert.equal(res.extraTrustees[1].qualification, 'M.Sc., B.Ed., M. Phil, Ph.d., Postdoctrate');
+  assert.equal(res.extraTrustees[2].name, 'Namrata Lokhande - Mogadpalli');
 });
 
-test('resolveLeadership shows zero demo fillers once 4 non-Vikas trustees exist in Firestore', () => {
-  const saved: Teacher[] = [1, 2, 3, 4].map((n) => ({
+test('resolveLeadership shows zero fillers once 3 non-Vikas trustees exist in Firestore', () => {
+  const saved: Teacher[] = [1, 2, 3].map((n) => ({
     id: `t-${n}`,
     name: `Trustee ${n}`,
-    role: 'Trustee',
+    role: 'Managing Trustee',
     qualification: 'MBA',
     experience: '10 yrs',
     bio: 'Real bio',
@@ -64,7 +77,7 @@ test('resolveLeadership shows zero demo fillers once 4 non-Vikas trustees exist 
     isVisible: true,
   }));
   const res = resolveLeadership(saved, baseProfile, true);
-  assert.equal(res.extraTrustees.length, 4);
+  assert.equal(res.extraTrustees.length, 3);
   assert.equal(res.extraTrustees.every((t) => t.name.startsWith('Trustee ')), true);
   assert.equal(getAdminDemoTrusteesToShow(saved).length, 0);
 });

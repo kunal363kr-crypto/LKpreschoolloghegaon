@@ -421,7 +421,7 @@ export async function fetchAdminData(): Promise<AdminAllData> {
       getDocs(query(collection(db, 'testimonials'), limit(60))),
       getDocs(query(collection(db, 'social_links'), limit(20))),
       getDoc(doc(db, 'prospectus_settings', 'main')).catch(() => null),
-      getDocs(query(collection(db, 'site_analytics'), limit(60))).catch(() => null),
+      getDocs(query(collection(db, 'site_analytics'), limit(365))).catch(() => null),
     ]);
 
     const heroBanners = heroSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<HeroBanner, 'id'>) }));
@@ -839,6 +839,45 @@ export async function saveProspectusSettings(settings: ProspectusSettings): Prom
   }
 }
 
+function buildEmptyDailyAnalytics(date: string, updatedAt: string): DailyAnalytics {
+  return {
+    date,
+    pageViews: 0,
+    uniqueVisitors: 0,
+    prospectusOpens: 0,
+    prospectusPrints: 0,
+    visitModalOpens: 0,
+    whatsappClicks: 0,
+    callClicks: 0,
+    mapClicks: 0,
+    enquirySubmits: 0,
+    scholarshipClicks: 0,
+    updatedAt,
+  };
+}
+
+function writeAnalyticsIncrements(metrics: AnalyticsMetricKey[]): void {
+  if (typeof window === 'undefined' || metrics.length === 0) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const ref = doc(db, 'site_analytics', today);
+  const updatedAt = nowIso();
+  const patch: Record<string, unknown> = { updatedAt };
+  for (const m of metrics) {
+    patch[m] = increment(1);
+  }
+  updateDoc(ref, patch).catch((err: { code?: string }) => {
+    // Public visitors may receive permission-denied when the daily doc does not exist yet;
+    // isValidDailyAnalyticsCreate enforces create-only without overwriting existing records.
+    if (err?.code === 'not-found' || err?.code === 'permission-denied') {
+      const initial: DailyAnalytics = buildEmptyDailyAnalytics(today, updatedAt);
+      for (const m of metrics) {
+        (initial as unknown as Record<string, number | string>)[m] = 1;
+      }
+      setDoc(ref, initial).catch(() => {});
+    }
+  });
+}
+
 // Privacy-safe best-effort daily aggregate event tracking (write-increment-only)
 export function trackSiteEvent(metric: AnalyticsMetricKey, dedupeSessionKey?: string): void {
   if (typeof window === 'undefined') return;
@@ -851,30 +890,37 @@ export function trackSiteEvent(metric: AnalyticsMetricKey, dedupeSessionKey?: st
       // Ignore storage errors
     }
   }
+  writeAnalyticsIncrements([metric]);
+}
+
+// Tracks page hit count, per-page breakdown, and daily unique visitors (once per browser per day)
+export function trackPageHit(route: string, routeMetric: AnalyticsMetricKey | null): void {
+  if (typeof window === 'undefined') return;
   const today = new Date().toISOString().slice(0, 10);
-  const ref = doc(db, 'site_analytics', today);
-  const updatedAt = nowIso();
-  updateDoc(ref, {
-    [metric]: increment(1),
-    updatedAt,
-  }).catch((err: { code?: string }) => {
-    if (err?.code === 'not-found') {
-      const initial: DailyAnalytics = {
-        date: today,
-        pageViews: 0,
-        prospectusOpens: 0,
-        prospectusPrints: 0,
-        visitModalOpens: 0,
-        whatsappClicks: 0,
-        callClicks: 0,
-        mapClicks: 0,
-        enquirySubmits: 0,
-        updatedAt,
-      };
-      initial[metric] = 1;
-      setDoc(ref, initial).catch(() => {});
+  const metrics: AnalyticsMetricKey[] = ['pageViews'];
+
+  try {
+    const visitKey = `lk_uv_${today}`;
+    if (window.localStorage.getItem(visitKey) !== '1') {
+      window.localStorage.setItem(visitKey, '1');
+      metrics.push('uniqueVisitors');
     }
-  });
+  } catch {
+    // Ignore storage errors
+  }
+
+  try {
+    const routeSessionKey = `lk_evt_pv_${today}_${route}`;
+    if (window.sessionStorage.getItem(routeSessionKey) === '1') return;
+    window.sessionStorage.setItem(routeSessionKey, '1');
+  } catch {
+    // Ignore storage errors
+  }
+
+  if (routeMetric) {
+    metrics.push(routeMetric);
+  }
+  writeAnalyticsIncrements(metrics);
 }
 
 // Explicit user-triggered initialization (NEVER called on mount)

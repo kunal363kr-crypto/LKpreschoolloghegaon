@@ -87,6 +87,7 @@
       "properties": {
         "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
         "pageViews": { "type": "number" },
+        "uniqueVisitors": { "type": "number" },
         "prospectusOpens": { "type": "number" },
         "prospectusPrints": { "type": "number" },
         "visitModalOpens": { "type": "number" },
@@ -94,6 +95,16 @@
         "callClicks": { "type": "number" },
         "mapClicks": { "type": "number" },
         "enquirySubmits": { "type": "number" },
+        "scholarshipClicks": { "type": "number" },
+        "pvHome": { "type": "number" },
+        "pvAbout": { "type": "number" },
+        "pvPrograms": { "type": "number" },
+        "pvFacilities": { "type": "number" },
+        "pvActivities": { "type": "number" },
+        "pvGallery": { "type": "number" },
+        "pvAdmissions": { "type": "number" },
+        "pvEvents": { "type": "number" },
+        "pvContact": { "type": "number" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["date", "pageViews", "prospectusOpens", "prospectusPrints", "visitModalOpens", "whatsappClicks", "callClicks", "mapClicks", "enquirySubmits"]

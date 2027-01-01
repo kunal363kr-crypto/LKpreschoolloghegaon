@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ScholarshipSection, StaffTeamSection } from '../SchoolHighlights';
 import {
   ArrowRight,
   MessageCircle,
@@ -1272,6 +1273,17 @@ export function HomePage({ data, onNavigate, onOpenProspectus, onOpenBookVisit }
         </RevealOnScroll>
       </section>
       )}
+
+      {/* 10B. Preschool Admission Scholarship & Teaching Team */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 space-y-10">
+        <ScholarshipSection
+          phone={profile.admissionNumber}
+          whatsappNumber={profile.whatsappNumber}
+          schoolName={profile.schoolName}
+          onApply={() => onNavigate('/admissions')}
+        />
+        <StaffTeamSection />
+      </section>
 
       {/* 11. Parent Quick Answers FAQ */}
       {settings?.showFaqSection !== false && (

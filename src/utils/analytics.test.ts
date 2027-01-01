@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   buildLastNDaysAnalytics,
   computeEnquiryStats,
+  computeHitSummary,
   computeMessageStats,
+  getRouteAnalyticsKey,
   parseVisitSlots,
   sumAnalyticsTotals,
 } from './analytics';
@@ -15,6 +17,7 @@ describe('analytics helpers', () => {
       {
         date: '2026-12-25',
         pageViews: 12,
+        uniqueVisitors: 7,
         prospectusOpens: 4,
         prospectusPrints: 2,
         visitModalOpens: 3,
@@ -22,6 +25,9 @@ describe('analytics helpers', () => {
         callClicks: 1,
         mapClicks: 2,
         enquirySubmits: 1,
+        scholarshipClicks: 3,
+        pvHome: 8,
+        pvAdmissions: 4,
       },
     ];
     const series = buildLastNDaysAnalytics(sample, 3, '2026-12-25');
@@ -32,7 +38,31 @@ describe('analytics helpers', () => {
     assert.equal(series[2].pageViews, 12);
     const totals = sumAnalyticsTotals(series);
     assert.equal(totals.pageViews, 12);
+    assert.equal(totals.uniqueVisitors, 7);
+    assert.equal(totals.scholarshipClicks, 3);
+    assert.equal(totals.pvHome, 8);
     assert.equal(totals.whatsappClicks, 5);
+  });
+
+  it('computes hit summary across all-time, today, 7d, and 30d', () => {
+    const sample: DailyAnalytics[] = [
+      { date: '2026-11-01', pageViews: 50, uniqueVisitors: 30, prospectusOpens: 0, prospectusPrints: 0, visitModalOpens: 0, whatsappClicks: 0, callClicks: 0, mapClicks: 0, enquirySubmits: 0 },
+      { date: '2026-12-20', pageViews: 10, uniqueVisitors: 6, prospectusOpens: 0, prospectusPrints: 0, visitModalOpens: 0, whatsappClicks: 0, callClicks: 0, mapClicks: 0, enquirySubmits: 0 },
+      { date: '2026-12-26', pageViews: 5, uniqueVisitors: 3, prospectusOpens: 0, prospectusPrints: 0, visitModalOpens: 0, whatsappClicks: 0, callClicks: 0, mapClicks: 0, enquirySubmits: 0 },
+    ];
+    const summary = computeHitSummary(sample, '2026-12-26');
+    assert.equal(summary.allTimeHits, 65);
+    assert.equal(summary.allTimeUniqueVisitors, 39);
+    assert.equal(summary.todayHits, 5);
+    assert.equal(summary.last7Hits, 15);
+    assert.equal(summary.last30Hits, 15);
+    assert.equal(summary.activeDays, 3);
+  });
+
+  it('maps public routes to analytics metric keys', () => {
+    assert.equal(getRouteAnalyticsKey('/'), 'pvHome');
+    assert.equal(getRouteAnalyticsKey('/admissions'), 'pvAdmissions');
+    assert.equal(getRouteAnalyticsKey('/admin'), null);
   });
 
   it('computes enquiry funnel and conversion rate', () => {

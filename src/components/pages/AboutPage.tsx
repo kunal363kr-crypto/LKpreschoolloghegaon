@@ -4,6 +4,7 @@ import { SCHOOL_IMAGES } from '../../data/defaults';
 import { resolveLeadership } from '../../utils/trustees';
 import { SafeImage } from '../SafeImage';
 import { LotusSectionDivider } from '../IndianMotifs';
+import { ScholarshipSection, StaffTeamSection, TrustOverviewSection } from '../SchoolHighlights';
 
 interface AboutPageProps {
   data: PublicSiteData;
@@ -228,6 +229,18 @@ export function AboutPage({ data, onNavigate }: AboutPageProps) {
           </div>
         )}
       </section>
+
+      <TrustOverviewSection />
+
+      <StaffTeamSection />
+
+      <ScholarshipSection
+        phone={profile.admissionNumber}
+        whatsappNumber={profile.whatsappNumber}
+        schoolName={profile.schoolName}
+        onApply={() => onNavigate('/admissions')}
+        compact
+      />
     </div>
   );
 }

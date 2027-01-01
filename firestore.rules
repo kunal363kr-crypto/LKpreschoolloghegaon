@@ -236,9 +236,21 @@ service cloud.firestore {
       return (key in d) && d[key] is int && d[key] >= 0 && d[key] <= 1;
     }
 
+    function isOptInitCounter(d, key) {
+      return !(key in d) || (d[key] is int && d[key] >= 0 && d[key] <= 1);
+    }
+
     function isValidAnalyticsInc(key) {
       return !(key in request.resource.data.diff(resource.data).affectedKeys()) ||
         (incoming()[key] is int && incoming()[key] == existing()[key] + 1);
+    }
+
+    function isValidAnalyticsIncOpt(key) {
+      return !(key in request.resource.data.diff(resource.data).affectedKeys()) ||
+        (incoming()[key] is int && (
+          (!(key in existing()) && incoming()[key] == 1) ||
+          ((key in existing()) && incoming()[key] == existing()[key] + 1)
+        ));
     }
 
     function isValidDailyAnalyticsCreate(docId, d) {
@@ -249,12 +261,15 @@ service cloud.firestore {
         'enquirySubmits'
       ]) &&
       d.keys().hasOnly([
-        'date', 'pageViews', 'prospectusOpens', 'prospectusPrints',
+        'date', 'pageViews', 'uniqueVisitors', 'prospectusOpens', 'prospectusPrints',
         'visitModalOpens', 'whatsappClicks', 'callClicks', 'mapClicks',
-        'enquirySubmits', 'updatedAt'
+        'enquirySubmits', 'scholarshipClicks',
+        'pvHome', 'pvAbout', 'pvPrograms', 'pvFacilities', 'pvActivities',
+        'pvGallery', 'pvAdmissions', 'pvEvents', 'pvContact', 'updatedAt'
       ]) &&
       d.date == docId &&
       isInitCounter(d, 'pageViews') &&
+      isOptInitCounter(d, 'uniqueVisitors') &&
       isInitCounter(d, 'prospectusOpens') &&
       isInitCounter(d, 'prospectusPrints') &&
       isInitCounter(d, 'visitModalOpens') &&
@@ -262,22 +277,37 @@ service cloud.firestore {
       isInitCounter(d, 'callClicks') &&
       isInitCounter(d, 'mapClicks') &&
       isInitCounter(d, 'enquirySubmits') &&
+      isOptInitCounter(d, 'scholarshipClicks') &&
+      isOptInitCounter(d, 'pvHome') &&
+      isOptInitCounter(d, 'pvAbout') &&
+      isOptInitCounter(d, 'pvPrograms') &&
+      isOptInitCounter(d, 'pvFacilities') &&
+      isOptInitCounter(d, 'pvActivities') &&
+      isOptInitCounter(d, 'pvGallery') &&
+      isOptInitCounter(d, 'pvAdmissions') &&
+      isOptInitCounter(d, 'pvEvents') &&
+      isOptInitCounter(d, 'pvContact') &&
       optStr(d, 'updatedAt', 40);
     }
 
     function isValidDailyAnalyticsUpdate(d) {
       return d.keys().hasOnly([
-        'date', 'pageViews', 'prospectusOpens', 'prospectusPrints',
+        'date', 'pageViews', 'uniqueVisitors', 'prospectusOpens', 'prospectusPrints',
         'visitModalOpens', 'whatsappClicks', 'callClicks', 'mapClicks',
-        'enquirySubmits', 'updatedAt'
+        'enquirySubmits', 'scholarshipClicks',
+        'pvHome', 'pvAbout', 'pvPrograms', 'pvFacilities', 'pvActivities',
+        'pvGallery', 'pvAdmissions', 'pvEvents', 'pvContact', 'updatedAt'
       ]) &&
       d.date == existing().date &&
       d.diff(existing()).affectedKeys().hasOnly([
-        'pageViews', 'prospectusOpens', 'prospectusPrints',
+        'pageViews', 'uniqueVisitors', 'prospectusOpens', 'prospectusPrints',
         'visitModalOpens', 'whatsappClicks', 'callClicks', 'mapClicks',
-        'enquirySubmits', 'updatedAt'
+        'enquirySubmits', 'scholarshipClicks',
+        'pvHome', 'pvAbout', 'pvPrograms', 'pvFacilities', 'pvActivities',
+        'pvGallery', 'pvAdmissions', 'pvEvents', 'pvContact', 'updatedAt'
       ]) &&
       isValidAnalyticsInc('pageViews') &&
+      isValidAnalyticsIncOpt('uniqueVisitors') &&
       isValidAnalyticsInc('prospectusOpens') &&
       isValidAnalyticsInc('prospectusPrints') &&
       isValidAnalyticsInc('visitModalOpens') &&
@@ -285,6 +315,16 @@ service cloud.firestore {
       isValidAnalyticsInc('callClicks') &&
       isValidAnalyticsInc('mapClicks') &&
       isValidAnalyticsInc('enquirySubmits') &&
+      isValidAnalyticsIncOpt('scholarshipClicks') &&
+      isValidAnalyticsIncOpt('pvHome') &&
+      isValidAnalyticsIncOpt('pvAbout') &&
+      isValidAnalyticsIncOpt('pvPrograms') &&
+      isValidAnalyticsIncOpt('pvFacilities') &&
+      isValidAnalyticsIncOpt('pvActivities') &&
+      isValidAnalyticsIncOpt('pvGallery') &&
+      isValidAnalyticsIncOpt('pvAdmissions') &&
+      isValidAnalyticsIncOpt('pvEvents') &&
+      isValidAnalyticsIncOpt('pvContact') &&
       optStr(d, 'updatedAt', 40);
     }
 

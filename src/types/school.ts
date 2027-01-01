@@ -84,17 +84,29 @@ export interface ProspectusSettings {
 
 export type AnalyticsMetricKey =
   | 'pageViews'
+  | 'uniqueVisitors'
   | 'prospectusOpens'
   | 'prospectusPrints'
   | 'visitModalOpens'
   | 'whatsappClicks'
   | 'callClicks'
   | 'mapClicks'
-  | 'enquirySubmits';
+  | 'enquirySubmits'
+  | 'scholarshipClicks'
+  | 'pvHome'
+  | 'pvAbout'
+  | 'pvPrograms'
+  | 'pvFacilities'
+  | 'pvActivities'
+  | 'pvGallery'
+  | 'pvAdmissions'
+  | 'pvEvents'
+  | 'pvContact';
 
 export interface DailyAnalytics {
   date: string; // YYYY-MM-DD
   pageViews: number;
+  uniqueVisitors?: number;
   prospectusOpens: number;
   prospectusPrints: number;
   visitModalOpens: number;
@@ -102,6 +114,16 @@ export interface DailyAnalytics {
   callClicks: number;
   mapClicks: number;
   enquirySubmits: number;
+  scholarshipClicks?: number;
+  pvHome?: number;
+  pvAbout?: number;
+  pvPrograms?: number;
+  pvFacilities?: number;
+  pvActivities?: number;
+  pvGallery?: number;
+  pvAdmissions?: number;
+  pvEvents?: number;
+  pvContact?: number;
   updatedAt?: string;
 }
 

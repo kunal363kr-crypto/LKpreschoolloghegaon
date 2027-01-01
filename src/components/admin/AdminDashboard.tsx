@@ -24,6 +24,7 @@ import {
   Cloud,
   BarChart3,
   BookOpen,
+  Eye,
 } from 'lucide-react';
 import { ADMIN_EMAILS, ALLOWED_ADMIN_LOGINS, DEFAULT_PROSPECTUS_SETTINGS } from '../../data/defaults';
 import { logOut, signInWithGoogle } from '../../lib/firebase';
@@ -41,6 +42,7 @@ import { AdminLoginGate, type AdminIdSession } from './AdminLoginGate';
 import { AdminAdmissionsTab } from './AdminAdmissionsTab';
 import { AdminEventsTab, AdminHolidaysTab, AdminNoticesTab } from './AdminEventsNoticesTab';
 import { AdminAnalyticsTab } from './AdminAnalyticsTab';
+import { computeHitSummary } from '../../utils/analytics';
 import { AdminProspectusTab } from './AdminProspectusTab';
 import {
   AdminAboutTab,
@@ -528,8 +530,48 @@ export function AdminDashboard({
             <div className="py-12 text-sm text-slate-600">Loading school data...</div>
           ) : (
             <>
-              {section === 'overview' && (
+              {section === 'overview' && (() => {
+                const hitSummary = computeHitSummary(data.analytics);
+                return (
                 <div className="space-y-6">
+                  {/* Live Website Hit Counter */}
+                  <div className="rounded-2xl bg-school-navy text-white p-5 sm:p-6 border border-school-navy-deep shadow-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/15">
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-wider text-lk-yellow inline-flex items-center gap-1.5">
+                          <Eye className="w-4 h-4" aria-hidden="true" />
+                          Live Website Hit Counter
+                        </p>
+                        <p className="font-display text-3xl sm:text-4xl font-extrabold tabular-nums mt-1">
+                          {hitSummary.allTimeHits.toLocaleString('en-IN')}
+                          <span className="text-sm font-semibold text-white/75 ml-2">total hits</span>
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSection('analytics')}
+                        className="px-4 py-2.5 rounded-xl bg-lk-yellow text-school-navy text-xs font-extrabold hover:bg-[#F7C23B] cursor-pointer whitespace-nowrap self-start sm:self-center"
+                      >
+                        Open Full Analytics →
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+                      {[
+                        { label: "Today's Hits", value: hitSummary.todayHits },
+                        { label: 'Last 7 Days', value: hitSummary.last7Hits },
+                        { label: 'Last 30 Days', value: hitSummary.last30Hits },
+                        { label: 'Unique Visitors', value: hitSummary.allTimeUniqueVisitors },
+                      ].map((item) => (
+                        <div key={item.label} className="rounded-xl bg-white/10 border border-white/15 p-3">
+                          <p className="text-[11px] text-white/75 font-medium">{item.label}</p>
+                          <p className="font-display text-2xl font-extrabold tabular-nums mt-0.5">
+                            {item.value.toLocaleString('en-IN')}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
                     {[
                       { label: 'Total Enquiries', value: totalEnquiries, tone: 'bg-white' },
@@ -620,7 +662,8 @@ export function AdminDashboard({
                     )}
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {section === 'analytics' && <AdminAnalyticsTab data={data} />}
               {section === 'prospectus' && (

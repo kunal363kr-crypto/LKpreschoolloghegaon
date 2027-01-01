@@ -14,7 +14,8 @@ import { LanguageProvider, useLanguage } from './data/i18n';
 import { applyColorTheme } from './data/themes';
 import type { PageRoute, PublicSiteData } from './types/school';
 import { auth, testConnection } from './lib/firebase';
-import { fetchPublicSiteData, trackSiteEvent } from './services/schoolService';
+import { fetchPublicSiteData, trackPageHit, trackSiteEvent } from './services/schoolService';
+import { getRouteAnalyticsKey } from './utils/analytics';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicLayout } from './components/PublicLayout';
 import { HomePage } from './components/pages/HomePage';
@@ -70,13 +71,13 @@ const PAGE_TITLES: Record<PageRoute, string> = {
 };
 
 const PAGE_DESCRIPTIONS: Record<PageRoute, string> = {
-  '/': 'Preschool & playschool in Lohegaon, Pune offering Nursery, Playgroup, Junior KG & Senior KG with CCTV safety and smart classrooms. Apply for admission.',
-  '/about': 'Meet the Principal and Trustees of London Kids Preschool, Lohegaon, Pune — a caring nursery school and playschool with 4 years of early learning experience.',
+  '/': 'Preschool & playschool in Lohegaon, Pune by Hitarth Public Charitable Trust (E0009606 PUN). Playgroup, Nursery, KG, scholarships & CCTV safety. Enquire now.',
+  '/about': 'About London Kids Preschool & Hitarth Public Charitable Trust (Reg No. E0009606 PUN), Lohegaon, Pune. Meet our Trustees, Principal, and teaching team.',
   '/programs': 'Explore Playgroup, Nursery, Junior KG, and Senior KG programs at our playschool and kindergarten in Lohegaon, Pune. Check age groups and timings.',
   '/facilities': 'Tour our smart classrooms, indoor and outdoor play areas, and CCTV-monitored preschool campus on Lohgaon-Shinde Vadgaon Road, Lohegaon, Pune.',
   '/activities': 'See activity-based learning, festival celebrations, crafts, rhymes, and play routines at our playschool in Lohegaon, Pune, Maharashtra.',
-  '/gallery': 'Browse real campus photos, classroom murals, celebration videos, and campus tours from London Kids Preschool, Lohegaon, Pune.',
-  '/admissions': 'Apply for preschool admission in Lohegaon, Pune for Playgroup, Nursery, Junior KG, and Senior KG. Check age eligibility, documents, and book a visit.',
+  '/gallery': 'Browse real campus photos, teaching team, scholarship info, trust banner, classroom murals & videos from London Kids Preschool, Lohegaon, Pune.',
+  '/admissions': 'Preschool admission & scholarship in Lohegaon, Pune! Full scholarship up to ₹3.5L income, 50% up to ₹5L / two girl child. Apply online for Nursery & KG.',
   '/events': 'Stay updated with upcoming school events, parent notices, and the annual holiday calendar for London Kids Preschool, Lohegaon, Pune.',
   '/contact': 'Visit London Kids Preschool at Moje Chal, Lohgaon-Shinde Vadgaon Road, Lohegaon, Pune 411047. Call +91 9011011320 or message us on WhatsApp.',
   '/terms': 'Read the website terms and conditions for London Kids Preschool, Lohegaon, Pune, Maharashtra.',
@@ -179,7 +180,7 @@ function AppContent() {
 
   useEffect(() => {
     if (route === '/admin') return;
-    trackSiteEvent('pageViews', `pv_${route}`);
+    trackPageHit(route, getRouteAnalyticsKey(route));
   }, [route]);
 
   useEffect(() => {

@@ -1,4 +1,21 @@
-import type { AdmissionEnquiry, ContactMessage, DailyAnalytics } from '../types/school';
+import type { AdmissionEnquiry, AnalyticsMetricKey, ContactMessage, DailyAnalytics, PageRoute } from '../types/school';
+
+export const ROUTE_ANALYTICS_META: { key: AnalyticsMetricKey; route: PageRoute; label: string }[] = [
+  { key: 'pvHome', route: '/', label: 'Home' },
+  { key: 'pvAdmissions', route: '/admissions', label: 'Admissions' },
+  { key: 'pvPrograms', route: '/programs', label: 'Classes & Programs' },
+  { key: 'pvAbout', route: '/about', label: 'About & Trust' },
+  { key: 'pvFacilities', route: '/facilities', label: 'Facilities' },
+  { key: 'pvActivities', route: '/activities', label: 'Activities' },
+  { key: 'pvGallery', route: '/gallery', label: 'Gallery' },
+  { key: 'pvEvents', route: '/events', label: 'Events & Notices' },
+  { key: 'pvContact', route: '/contact', label: 'Contact Us' },
+];
+
+export function getRouteAnalyticsKey(route: PageRoute): AnalyticsMetricKey | null {
+  const found = ROUTE_ANALYTICS_META.find((m) => m.route === route);
+  return found ? found.key : null;
+}
 
 export function getTodayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
@@ -23,6 +40,7 @@ export function buildLastNDaysAnalytics(
     out.push({
       date,
       pageViews: existing?.pageViews ?? 0,
+      uniqueVisitors: existing?.uniqueVisitors ?? 0,
       prospectusOpens: existing?.prospectusOpens ?? 0,
       prospectusPrints: existing?.prospectusPrints ?? 0,
       visitModalOpens: existing?.visitModalOpens ?? 0,
@@ -30,6 +48,16 @@ export function buildLastNDaysAnalytics(
       callClicks: existing?.callClicks ?? 0,
       mapClicks: existing?.mapClicks ?? 0,
       enquirySubmits: existing?.enquirySubmits ?? 0,
+      scholarshipClicks: existing?.scholarshipClicks ?? 0,
+      pvHome: existing?.pvHome ?? 0,
+      pvAbout: existing?.pvAbout ?? 0,
+      pvPrograms: existing?.pvPrograms ?? 0,
+      pvFacilities: existing?.pvFacilities ?? 0,
+      pvActivities: existing?.pvActivities ?? 0,
+      pvGallery: existing?.pvGallery ?? 0,
+      pvAdmissions: existing?.pvAdmissions ?? 0,
+      pvEvents: existing?.pvEvents ?? 0,
+      pvContact: existing?.pvContact ?? 0,
       updatedAt: existing?.updatedAt,
     });
   }
@@ -40,6 +68,7 @@ export function sumAnalyticsTotals(records: DailyAnalytics[]) {
   return records.reduce(
     (acc, r) => ({
       pageViews: acc.pageViews + (r.pageViews || 0),
+      uniqueVisitors: acc.uniqueVisitors + (r.uniqueVisitors || 0),
       prospectusOpens: acc.prospectusOpens + (r.prospectusOpens || 0),
       prospectusPrints: acc.prospectusPrints + (r.prospectusPrints || 0),
       visitModalOpens: acc.visitModalOpens + (r.visitModalOpens || 0),
@@ -47,9 +76,20 @@ export function sumAnalyticsTotals(records: DailyAnalytics[]) {
       callClicks: acc.callClicks + (r.callClicks || 0),
       mapClicks: acc.mapClicks + (r.mapClicks || 0),
       enquirySubmits: acc.enquirySubmits + (r.enquirySubmits || 0),
+      scholarshipClicks: acc.scholarshipClicks + (r.scholarshipClicks || 0),
+      pvHome: acc.pvHome + (r.pvHome || 0),
+      pvAbout: acc.pvAbout + (r.pvAbout || 0),
+      pvPrograms: acc.pvPrograms + (r.pvPrograms || 0),
+      pvFacilities: acc.pvFacilities + (r.pvFacilities || 0),
+      pvActivities: acc.pvActivities + (r.pvActivities || 0),
+      pvGallery: acc.pvGallery + (r.pvGallery || 0),
+      pvAdmissions: acc.pvAdmissions + (r.pvAdmissions || 0),
+      pvEvents: acc.pvEvents + (r.pvEvents || 0),
+      pvContact: acc.pvContact + (r.pvContact || 0),
     }),
     {
       pageViews: 0,
+      uniqueVisitors: 0,
       prospectusOpens: 0,
       prospectusPrints: 0,
       visitModalOpens: 0,
@@ -57,8 +97,34 @@ export function sumAnalyticsTotals(records: DailyAnalytics[]) {
       callClicks: 0,
       mapClicks: 0,
       enquirySubmits: 0,
+      scholarshipClicks: 0,
+      pvHome: 0,
+      pvAbout: 0,
+      pvPrograms: 0,
+      pvFacilities: 0,
+      pvActivities: 0,
+      pvGallery: 0,
+      pvAdmissions: 0,
+      pvEvents: 0,
+      pvContact: 0,
     },
   );
+}
+
+export function computeHitSummary(records: DailyAnalytics[], todayIso = getTodayIsoDate()) {
+  const allTime = sumAnalyticsTotals(records);
+  const last7 = sumAnalyticsTotals(buildLastNDaysAnalytics(records, 7, todayIso));
+  const last30 = sumAnalyticsTotals(buildLastNDaysAnalytics(records, 30, todayIso));
+  const todayRecord = records.find((r) => r.date === todayIso);
+  return {
+    allTimeHits: allTime.pageViews,
+    allTimeUniqueVisitors: allTime.uniqueVisitors,
+    todayHits: todayRecord?.pageViews ?? 0,
+    todayUniqueVisitors: todayRecord?.uniqueVisitors ?? 0,
+    last7Hits: last7.pageViews,
+    last30Hits: last30.pageViews,
+    activeDays: records.filter((r) => (r.pageViews || 0) > 0).length,
+  };
 }
 
 export function computeEnquiryStats(enquiries: AdmissionEnquiry[]) {

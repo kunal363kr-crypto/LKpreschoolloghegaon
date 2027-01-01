@@ -4,6 +4,7 @@ import type { PageRoute, PublicSiteData } from '../../types/school';
 import { submitAdmissionEnquiry, trackSiteEvent } from '../../services/schoolService';
 import { recommendPreschoolClass } from '../../utils/ageEligibility';
 import { buildWhatsAppLink, sanitizeExternalUrl, validateAdmissionForm } from '../../utils/validation';
+import { ScholarshipSection } from '../SchoolHighlights';
 
 interface AdmissionsPageProps {
   data: PublicSiteData;
@@ -175,6 +176,20 @@ export function AdmissionsPage({ data, initialClass, onNavigate, onOpenProspectu
           )}
         </div>
       </div>
+
+      <ScholarshipSection
+        phone={profile.admissionNumber}
+        whatsappNumber={profile.whatsappNumber}
+        schoolName={profile.schoolName}
+        onApply={() => {
+          const el = document.getElementById('enq-parentName');
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.focus({ preventScroll: true });
+          }
+        }}
+        compact
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Left: Admission Details & Interactive Age Eligibility Checker */}
